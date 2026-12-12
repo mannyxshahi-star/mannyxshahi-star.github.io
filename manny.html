@@ -5644,8 +5644,16 @@
       -webkit-backdrop-filter: none;
     }
     #view-message .chat-head { display: none; }
-    #view-message .chat-log { padding-inline: 4px; }
-    #view-message .composer { margin-inline: 0; }
+    #view-message .chat-log { padding-inline: 4px; padding-bottom: 96px; }
+    /* The message bar is pinned: fixed above the dock, it
+       never scrolls or drifts with the chat. */
+    #view-message .composer {
+      position: fixed;
+      left: 10px; right: 10px;
+      bottom: calc(var(--dock-h) + 26px);
+      margin: 0;
+      z-index: 65;
+    }
     /* Name setup: a tiny pill in the corner above the message
        bar. Tap it and it grows, keyboard opens, OK sits beside
        the field. Confirm — or just send a message — and it
@@ -5653,7 +5661,7 @@
     #view-message .setup-card {
       position: fixed;
       left: 14px;
-      bottom: calc(var(--dock-h) + 106px);
+      bottom: calc(var(--dock-h) + 104px);
       width: auto;
       margin: 0;
       padding: 5px;
@@ -5939,7 +5947,7 @@
         <div class="section-index">04 / MESSAGE</div>
       </div>
 
-      <div class="chat-shell glass">
+      <div class="chat-shell">
         <div class="chat-head">
           <span class="chat-avatar-m" aria-hidden="true">M</span>
           <span class="chat-head-text">
