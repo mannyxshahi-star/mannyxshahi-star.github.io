@@ -1840,7 +1840,7 @@
          offset + air) is subtracted as well as the head above:
          the card — composer included — must END above the
          floating bottom bar, never slide under it. */
-      height: calc(100svh - 504px - var(--dock-h) - 24px);
+      height: calc(100svh - 354px - var(--dock-h) - 24px);
       min-height: 340px;
       border-radius: 34px;
       overflow: hidden;
@@ -2959,7 +2959,7 @@
       .dock { gap: 8px; }
       .dock .tab { min-height: 54px; border-radius: 999px; }
       .dock .tab-label { font-size: 0.9rem; }
-      .chat-shell { height: calc(100svh - 478px - var(--dock-h) - 26px); border-radius: 28px; }
+      .chat-shell { height: calc(100svh - 328px - var(--dock-h) - 26px); border-radius: 28px; }
       .msg-row { max-width: 88%; }
     }
 
@@ -5579,43 +5579,60 @@
       .glass-real { background: rgba(13, 15, 20, 1); }
     }
   
-    /* ---------- Meme card (top of Message) ----------
-       Compact 16/9 card; poster frame until clicked, then
-       the GIF plays. Click again to stop. */
-    .meme-card {
-      position: relative;
-      width: min(320px, 100%);
-      margin: 0 auto 14px;
-      border-radius: 22px;
+    /* ---------- Message scene ----------
+       Transparency belongs to Message only: footsteps,
+       a gauntlet stroking the doe's head, then his eyes
+       alone inside the closed helmet. The layer fades in
+       full-screen behind the transparent chat glass; the
+       rest of the site keeps its own skin. */
+    .msg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
-      background: #0b0e16;
-      -webkit-tap-highlight-color: transparent;
+      background: #140d08;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.7s ease;
     }
-    .meme-card img { width: 100%; height: auto; aspect-ratio: 384 / 164; object-fit: cover; }
-    .meme-play {
+    html.msg-scene-on .msg-scene { opacity: 1; }
+    .msg-scene video {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: center 62%;
+      display: block;
+    }
+    .msg-scene-shade {
       position: absolute; inset: 0;
-      display: grid; place-items: center;
-      background: linear-gradient(180deg, rgba(5, 8, 14, 0.05), rgba(5, 8, 14, 0.35));
-      transition: opacity 200ms ease;
+      background: linear-gradient(180deg, rgba(8, 6, 4, 0.42), rgba(8, 6, 4, 0.12) 36%, rgba(8, 6, 4, 0.18) 64%, rgba(8, 6, 4, 0.46));
     }
-    .meme-play span {
-      width: 52px; height: 52px; border-radius: 50%;
-      display: grid; place-items: center;
-      background: rgba(10, 14, 24, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+    :root[data-theme="light"] .msg-scene-shade {
+      background: linear-gradient(180deg, rgba(255, 248, 238, 0.64), rgba(255, 248, 238, 0.44) 40%, rgba(255, 248, 238, 0.60));
     }
-    .meme-play svg { width: 20px; height: 20px; margin-left: 3px; }
-    .meme-card.playing .meme-play { opacity: 0; pointer-events: none; }
-    .meme-card.loading .meme-play span { animation: memePulse 900ms ease-in-out infinite; }
-    @keyframes memePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    #view-message .section-head {
+      color: #fff7ea;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
+    }
+    #view-message .section-head p { color: rgba(255, 244, 224, 0.88); }
+    #view-message .section-index { color: rgba(255, 244, 224, 0.78); }
+    :root[data-theme="light"] #view-message .section-head { color: var(--text); text-shadow: none; }
+    :root[data-theme="light"] #view-message .section-head p { color: var(--muted); }
+    #view-message .chat-shell {
+      background: rgba(16, 12, 9, 0.10);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    :root[data-theme="light"] #view-message .chat-shell {
+      background: rgba(255, 250, 240, 0.16);
+    }
   </style>
 </head>
 <body>
   <div class="mesh" id="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="msg-scene" id="msgScene" aria-hidden="true">
+    <video id="msgSceneVideo" src="deer-knight.mp4" poster="deer-knight-poster.jpg" muted loop playsinline preload="metadata"></video>
+    <div class="msg-scene-shade"></div>
+  </div>
   <div class="scroll-progress" aria-hidden="true"></div>
 
   <!-- Shown by script on every page load, for every visitor,
@@ -5879,10 +5896,6 @@
           <p>Say whatever you want — it lands straight in Manny's inbox.</p>
         </div>
         <div class="section-index">04 / MESSAGE</div>
-      </div>
-
-      <div class="meme-card" id="memeCard">
-        <img id="memeImg" src="meme.gif" alt="Arnold stare meme" width="384" height="164" />
       </div>
 
       <div class="chat-shell glass">
@@ -8838,5 +8851,26 @@
     })();
   </script>
 
+
+  <script>
+    /* Message scene: fades in and plays only while the
+       Message view is open; every other view is untouched. */
+    (function () {
+      var video = document.getElementById("msgSceneVideo");
+      if (!video) return;
+      function sync() {
+        var on = (window.location.hash || "#home") === "#message";
+        document.documentElement.classList.toggle("msg-scene-on", on);
+        if (on) {
+          var p = video.play();
+          if (p && p.catch) p.catch(function () {});
+        } else {
+          video.pause();
+        }
+      }
+      window.addEventListener("hashchange", sync);
+      sync();
+    })();
+  </script>
 </body>
 </html>
