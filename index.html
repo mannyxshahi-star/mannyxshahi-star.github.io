@@ -5579,6 +5579,19 @@
       .glass-real { background: rgba(13, 15, 20, 1); }
     }
   
+    /* ---------- Locked views (temporary) ---------- */
+    .tab.locked { opacity: 0.45; }
+    .tab.locked .tab-icon { display: none; }
+    .tab-lock { display: grid; place-items: center; width: 22px; height: 22px; }
+    .tab-lock svg { width: 17px; height: 17px; }
+    a.locked { opacity: 0.45; }
+    @keyframes tab-shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+    .tab.shake { animation: tab-shake 0.28s ease 2; }
+
     /* ---------- Message scene ----------
        Transparency belongs to Message only: footsteps,
        a gauntlet stroking the doe's head, then his eyes
@@ -5743,7 +5756,7 @@
       <footer>
         <div><strong>Manny</strong> · Sound, silence, and everything in between.</div>
         <nav class="footer-links" aria-label="Footer links">
-          <a href="#music">Music</a>
+          <a href="#music" class="locked" aria-disabled="true">Music</a>
           <a href="#watch">Watch</a>
           <a href="#message">Message</a>
         </nav>
@@ -5973,8 +5986,8 @@
     <a href="#home" class="tab active" data-view="home">
       <span class="tab-label">Home</span>
     </a>
-    <a href="#music" class="tab" data-view="music">
-      <span class="tab-label">Music</span>
+    <a href="#music" class="tab locked" data-view="music" aria-disabled="true" title="Locked for now">
+      <span class="tab-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="tab-label">Music</span>
     </a>
     <a href="#watch" class="tab" data-view="watch">
       <span class="tab-label">Watch</span>
@@ -5999,6 +6012,7 @@
        .view CSS for why transforms stay off the container).
        Browser back/forward works through hashchange. */
     const VIEW_NAMES = ["home", "music", "watch", "message"];
+    const LOCKED_VIEWS = ["music"]; /* temporarily locked */
     const views = {};
     VIEW_NAMES.forEach((name) => { views[name] = document.getElementById("view-" + name); });
     const tabs = Array.from(document.querySelectorAll(".dock .tab"));
@@ -6012,7 +6026,7 @@
 
     function viewFromHash() {
       const name = (window.location.hash || "#home").slice(1);
-      return VIEW_NAMES.indexOf(name) !== -1 ? name : "home";
+      return (VIEW_NAMES.indexOf(name) !== -1 && LOCKED_VIEWS.indexOf(name) === -1) ? name : "home";
     }
 
     /* The switch's jump to the top must be INSTANT. The page
@@ -8870,6 +8884,19 @@
       }
       window.addEventListener("hashchange", sync);
       sync();
+    })();
+  </script>
+  <script>
+    (function () {
+      /* Locked dock tabs: shake instead of navigating. */
+      document.querySelectorAll(".tab.locked, a.locked").forEach(function (el) {
+        el.addEventListener("click", function (e) {
+          e.preventDefault();
+          el.classList.remove("shake");
+          void el.offsetWidth;
+          el.classList.add("shake");
+        });
+      });
     })();
   </script>
 </body>
