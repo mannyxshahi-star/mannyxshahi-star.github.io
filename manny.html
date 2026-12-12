@@ -5632,13 +5632,46 @@
     #view-message .section-index { color: rgba(255, 244, 224, 0.78); }
     :root[data-theme="light"] #view-message .section-head { color: var(--text); text-shadow: none; }
     :root[data-theme="light"] #view-message .section-head p { color: var(--muted); }
+    /* Frameless chat: no box at all — bubbles float over the
+       film and only the bottom message bar remains. */
     #view-message .chat-shell {
-      background: rgba(16, 12, 9, 0.10);
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      overflow: visible;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
-    :root[data-theme="light"] #view-message .chat-shell {
-      background: rgba(255, 250, 240, 0.16);
+    #view-message .chat-head { display: none; }
+    #view-message .chat-log { padding-inline: 4px; }
+    #view-message .composer { margin-inline: 0; }
+    /* Name setup as a floating popup over the scene. */
+    #view-message .setup-card {
+      position: fixed;
+      left: 50%; top: 46%;
+      translate: -50% -50%;
+      width: min(420px, calc(100vw - 40px));
+      margin: 0;
+      z-index: 70;
+      background: rgba(14, 18, 24, 0.55);
+      backdrop-filter: blur(18px) saturate(1.3);
+      -webkit-backdrop-filter: blur(18px) saturate(1.3);
+      box-shadow: 0 24px 70px rgba(0,0,0,0.5), 0 0 0 100vmax rgba(4,6,10,0.38);
+      animation: setupPopIn 620ms cubic-bezier(0.22, 1.36, 0.36, 1) both;
+    }
+    @keyframes setupPopIn {
+      from { opacity: 0; scale: 0.82; filter: blur(10px); }
+      to { opacity: 1; scale: 1; filter: blur(0); }
+    }
+    #view-message .setup-card.leaving {
+      animation: setupPopOut 560ms cubic-bezier(0.55, 0, 0.85, 0.36) both;
+      pointer-events: none;
+    }
+    @keyframes setupPopOut {
+      0% { opacity: 1; scale: 1; filter: blur(0); }
+      35% { opacity: 1; scale: 1.04; filter: blur(2px); }
+      100% { opacity: 0; scale: 0.78; filter: blur(16px); translate: -50% calc(-50% - 46px); }
     }
   </style>
 </head>
@@ -8178,12 +8211,22 @@
       } catch (e) { /* storage unavailable */ }
     }
 
-    function paintIdentity() {
+    function paintIdentity(animate) {
       if (setupDone) {
-        setupCard.hidden = true;
-        identityBar.hidden = false;
         identityText.textContent = "Chatting as " + (identity.name || "Anonymous");
+        if (animate && !setupCard.hidden) {
+          setupCard.classList.add("leaving");
+          window.setTimeout(() => {
+            setupCard.hidden = true;
+            setupCard.classList.remove("leaving");
+            identityBar.hidden = false;
+          }, 580);
+        } else {
+          setupCard.hidden = true;
+          identityBar.hidden = false;
+        }
       } else {
+        setupCard.classList.remove("leaving");
         setupCard.hidden = false;
         identityBar.hidden = true;
         nameInput.value = identity.name;
@@ -8194,7 +8237,7 @@
       identity.name = nameInput.value.trim();
       setupDone = true;
       saveIdentity();
-      paintIdentity();
+      paintIdentity(true);
       composerInput.focus({ preventScroll: true });
     });
     document.getElementById("identityEdit").addEventListener("click", () => {
@@ -8576,7 +8619,7 @@
         identity.name = identity.name || "";
         setupDone = true;
         saveIdentity();
-        paintIdentity();
+        paintIdentity(true);
       }
 
       sending = true;
