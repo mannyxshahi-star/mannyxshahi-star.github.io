@@ -5745,128 +5745,7 @@
       30% { opacity: 1; scale: 1.06; filter: blur(1px); }
       100% { opacity: 0; scale: 0.4; translate: -30px 26px; filter: blur(10px); }
     }
-      /* ===== My Feed — full-screen snap, reels style ===== */
-    #view-feed { padding: 0; }
-    #view-feed .section-head { display: none; }
-    .feed-list {
-      height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory;
-      scrollbar-width: none; -ms-overflow-style: none;
-    }
-    .feed-list::-webkit-scrollbar { display: none; }
-    .feed-empty { height: 100%; display: grid; place-items: center; color: #9db3a4; font-size: 15px; }
-    .feed-card {
-      height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always;
-      position: relative; overflow: hidden; display: grid; place-items: center;
-      background: radial-gradient(120% 90% at 50% 0%, #1E3A2E 0%, #0F1F17 62%);
-    }
-    .feed-kind {
-      position: absolute; top: 86px; left: 16px; z-index: 5;
-      font-size: 10px; letter-spacing: .22em; font-weight: 700; text-transform: uppercase;
-      color: #e6ecd9; background: rgba(15,31,23,.42);
-      border: 1px solid rgba(199,203,184,.28);
-      backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
-      padding: 7px 13px; border-radius: 999px;
-    }
-    .feed-caption {
-      position: absolute; left: 16px; right: 16px; bottom: 104px; z-index: 5;
-      padding: 14px 20px; pointer-events: none; border-radius: 24px;
-      background: rgba(15,31,23,.42); border: 1px solid rgba(199,203,184,.22);
-      backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
-      box-shadow: 0 18px 44px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.10);
-    }
-    .feed-caption h3 { margin: 0; font-size: 19px; color: #f2f5e8; font-weight: 650; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
-    .feed-card img.feed-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .feed-card .feed-frame { position: absolute; inset: 0; background: #000; }
-    .feed-card .feed-frame iframe, .feed-card .feed-frame video {
-      position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; object-fit: cover;
-    }
-    /* text */
-    .feed-text { padding: 30px 34px 110px; text-align: center; max-width: 560px; }
-    .feed-text .feed-quote-mark { font-size: 64px; line-height: .5; color: #6B7F67; display: block; margin-bottom: 22px; }
-    .feed-text p { margin: 0; font-size: 26px; line-height: 1.8; color: #eef2e4; white-space: pre-wrap; font-weight: 550; }
-    .feed-text h3 { margin: 22px 0 0; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #9db3a4; font-weight: 600; }
-    /* music — turntable */
-    .feed-music {
-      display: grid; justify-items: center; gap: 22px; width: min(92vw, 430px);
-      margin: 64px 0 104px; padding: 34px 26px 28px; border-radius: 32px;
-      background: rgba(20,40,30,.46); border: 1px solid rgba(199,203,184,.20);
-      backdrop-filter: blur(18px) saturate(1.45); -webkit-backdrop-filter: blur(18px) saturate(1.45);
-      box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.10);
-    }
-    .feed-seek { width: 100%; display: grid; gap: 8px; }
-    .feed-seek input[type="range"] {
-      -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: transparent; cursor: pointer; margin: 0;
-    }
-    .feed-seek input[type="range"]::-webkit-slider-runnable-track {
-      height: 6px; border-radius: 999px;
-      background: linear-gradient(90deg, #C7CBB8 var(--fill,0%), rgba(199,203,184,.22) var(--fill,0%));
-    }
-    .feed-seek input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; margin-top: -7px;
-      background: radial-gradient(circle at 38% 34%, #f4f6ea, #aeb8a2 70%);
-      border: 1px solid rgba(15,31,23,.4); box-shadow: 0 4px 14px rgba(0,0,0,.5);
-    }
-    .feed-seek input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(199,203,184,.22); }
-    .feed-seek input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: #C7CBB8; }
-    .feed-seek input[type="range"]::-moz-range-thumb {
-      width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(15,31,23,.4);
-      background: radial-gradient(circle at 38% 34%, #f4f6ea, #aeb8a2 70%); box-shadow: 0 4px 14px rgba(0,0,0,.5);
-    }
-    .feed-times { display: flex; justify-content: space-between; font-size: 12px; color: #9db3a4; font-variant-numeric: tabular-nums; }
-    .turntable {
-      position: relative; width: min(68vw, 300px); aspect-ratio: 1; cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .vinyl {
-      position: absolute; inset: 0; border-radius: 50%;
-      background:
-        radial-gradient(circle at 50% 50%, #0F1F17 0 3.5%, #C7CBB8 3.6% 16%, #3E5A3F 16.4% 17%, #101010 17.4% 100%);
-      box-shadow: 0 34px 80px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.08);
-    }
-    .vinyl::before, .vinyl::after {
-      content: ""; position: absolute; inset: 0; border-radius: 50%;
-      background: repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, rgba(255,255,255,.045) 3px 4px);
-    }
-    .vinyl::after {
-      background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.14) 18deg, transparent 42deg, transparent 180deg, rgba(255,255,255,.10) 205deg, transparent 232deg);
-    }
-    .vinyl-label {
-      position: absolute; inset: 34%; border-radius: 50%; display: grid; place-items: center;
-      color: #0F1F17; font-size: 11px; font-weight: 800; letter-spacing: .18em; text-align: center; z-index: 2;
-    }
-    .tonearm {
-      position: absolute; top: -4%; right: -2%; width: 46%; height: 62%;
-      transform-origin: 88% 8%; transform: rotate(-26deg);
-      transition: transform 1.1s cubic-bezier(.45,.05,.25,1); z-index: 4; pointer-events: none;
-    }
-    .tonearm::before { /* pivot base */
-      content: ""; position: absolute; top: 0; right: 0; width: 54px; height: 54px; border-radius: 50%;
-      background: radial-gradient(circle at 38% 34%, #e8ecd9, #8b9784 55%, #46523f);
-      box-shadow: 0 10px 24px rgba(0,0,0,.55), inset 0 0 0 2px rgba(15,31,23,.35);
-    }
-    .tonearm::after { /* arm + needle */
-      content: ""; position: absolute; top: 24px; right: 24px; width: 7px; height: 92%;
-      border-radius: 6px; transform-origin: top center; transform: rotate(24deg);
-      background: linear-gradient(90deg, #6d7a66, #dfe4cf 45%, #77836e);
-      box-shadow: 3px 6px 14px rgba(0,0,0,.5);
-    }
-    .tonearm .needle {
-      position: absolute; bottom: -2%; left: 6%; width: 26px; height: 34px; border-radius: 5px;
-      transform: rotate(24deg);
-      background: linear-gradient(160deg, #2c3a2c, #101a12);
-      box-shadow: 0 6px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25);
-    }
-    .feed-music.playing .tonearm { transform: rotate(0deg); }
-    .feed-music.playing .vinyl { animation: feedSpin 2.6s linear infinite; }
-    @keyframes feedSpin { to { transform: rotate(360deg); } }
-    .feed-music-title { text-align: center; }
-    .feed-music-title span { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: #9db3a4; }
-    .feed-music-title h3 { margin: 6px 0 0; font-size: 22px; color: #f2f5e8; font-weight: 650; }
-    .feed-music-hint { font-size: 13px; color: #8fa695; transition: opacity .4s; }
-    .feed-music.playing .feed-music-hint { opacity: 0; }
-    .feed-music .feed-frame { position: relative; width: min(92vw, 560px); aspect-ratio: 16/9; border-radius: 18px; overflow: hidden; }
-    .feed-music audio { display: none; }
-</style>
+  </style>
 </head>
 <body>
   <div class="mesh" id="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -5985,7 +5864,6 @@
         <div><strong>Manny</strong> · Sound, silence, and everything in between.</div>
         <nav class="footer-links" aria-label="Footer links">
           <a href="#watch">Watch</a>
-          <a href="#feed">Feed</a>
           <a href="#message">Message</a>
         </nav>
       </footer>
@@ -6022,18 +5900,6 @@
           <span class="program-chip"><span class="pg-num">—</span><span class="pg-title">Off air</span></span>
         </div>
       </article>
-    </section>
-
-    <!-- ==================== FEED ==================== -->
-    <section class="view" id="view-feed" aria-labelledby="feed-title">
-      <div class="section-head reveal">
-        <div class="section-index">03 / FEED</div>
-        <h2 id="feed-title">My Feed</h2>
-        <p>Photos, videos, music and words — whatever I felt like leaving here.</p>
-      </div>
-      <div class="feed-list" id="feedList">
-        <div class="feed-empty" id="feedEmpty">Loading…</div>
-      </div>
     </section>
 
     <!-- ==================== MESSAGE ==================== -->
@@ -6106,9 +5972,6 @@
     <a href="#watch" class="tab" data-view="watch">
       <span class="tab-label">Watch</span>
     </a>
-    <a href="#feed" class="tab" data-view="feed">
-      <span class="tab-label">Feed</span>
-    </a>
     <a href="#message" class="tab" data-view="message">
       <span class="tab-label">Message</span>
     </a>
@@ -6128,7 +5991,7 @@
        settles with a short opacity-only entrance (see the
        .view CSS for why transforms stay off the container).
        Browser back/forward works through hashchange. */
-    const VIEW_NAMES = ["home", "watch", "feed", "message"];
+    const VIEW_NAMES = ["home", "watch", "message"];
     const LOCKED_VIEWS = [];
     const views = {};
     VIEW_NAMES.forEach((name) => { views[name] = document.getElementById("view-" + name); });
@@ -8999,123 +8862,6 @@
         });
       });
     })();
-      /* ===== My Feed — reels style ===== */
-    (() => {
-      const list = document.getElementById("feedList");
-      if (!list) return;
-      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      const ytId = (url) => {
-        const m = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
-        return m ? m[1] : null;
-      };
-      const caption = (it) => it.title ? `<div class="feed-caption"><h3>${esc(it.title)}</h3></div>` : "";
-      function card(it) {
-        if (it.type === "image")
-          return `<article class="feed-card"><span class="feed-kind">Photo</span><img class="feed-media" src="${esc(it.body)}" alt="" loading="lazy">${caption(it)}</article>`;
-        if (it.type === "video") {
-          const id = ytId(it.body);
-          const media = id
-            ? `<div class="feed-frame"><iframe src="https://www.youtube.com/embed/${id}?playsinline=1&rel=0" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
-            : `<div class="feed-frame"><video src="${esc(it.body)}" loop muted playsinline preload="metadata"></video></div>`;
-          return `<article class="feed-card feed-video-card"><span class="feed-kind">Video</span>${media}${caption(it)}</article>`;
-        }
-        if (it.type === "music") {
-          const id = ytId(it.body);
-          if (id)
-            return `<article class="feed-card"><div class="feed-music"><div class="feed-music-title"><span>Music</span><h3>${esc(it.title || "Untitled")}</h3></div><div class="feed-frame"><iframe src="https://www.youtube.com/embed/${id}?playsinline=1&rel=0" loading="lazy" allow="autoplay; encrypted-media" allowfullscreen></iframe></div></div></article>`;
-          return `<article class="feed-card"><div class="feed-music">
-            <div class="turntable" role="button" aria-label="Play or pause">
-              <div class="vinyl"><div class="vinyl-label">MANNY</div></div>
-              <div class="tonearm"><div class="needle"></div></div>
-            </div>
-            <div class="feed-music-title"><span>Music</span><h3>${esc(it.title || "Untitled")}</h3></div>
-            <div class="feed-seek">
-              <input type="range" min="0" max="1000" value="0" aria-label="Seek">
-              <div class="feed-times"><span class="feed-t-cur">0:00</span><span class="feed-t-dur">0:00</span></div>
-            </div>
-            <div class="feed-music-hint">Tap the record — drop the needle</div>
-            <audio src="${esc(it.body)}" preload="metadata"></audio>
-          </div></article>`;
-        }
-        return `<article class="feed-card"><div class="feed-text"><span class="feed-quote-mark">&ldquo;</span><p>${esc(it.body)}</p>${it.title ? `<h3>${esc(it.title)}</h3>` : ""}</div></article>`;
-      }
-
-      function wire() {
-        list.querySelectorAll(".feed-music").forEach((box) => {
-          const audio = box.querySelector("audio");
-          const tt = box.querySelector(".turntable");
-          if (!audio || !tt) return;
-          tt.addEventListener("click", () => {
-            if (audio.paused) {
-              list.querySelectorAll("audio").forEach((a) => { if (a !== audio) a.pause(); });
-              box.classList.add("playing");
-              setTimeout(() => audio.play().catch(() => box.classList.remove("playing")), 650);
-            } else {
-              audio.pause();
-            }
-          });
-          const seek = box.querySelector('.feed-seek input[type="range"]');
-          const cur = box.querySelector(".feed-t-cur");
-          const dur = box.querySelector(".feed-t-dur");
-          const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-          let scrubbing = false;
-          const paint = () => {
-            const d = audio.duration || 0;
-            const pct = d ? (audio.currentTime / d) * 100 : 0;
-            if (!scrubbing) seek.value = Math.round(pct * 10);
-            seek.style.setProperty("--fill", pct + "%");
-            cur.textContent = fmt(audio.currentTime);
-            dur.textContent = fmt(d);
-          };
-          audio.addEventListener("loadedmetadata", paint);
-          audio.addEventListener("timeupdate", paint);
-          seek.addEventListener("input", () => {
-            scrubbing = true;
-            const d = audio.duration || 0;
-            seek.style.setProperty("--fill", (seek.value / 10) + "%");
-            cur.textContent = fmt((seek.value / 1000) * d);
-          });
-          seek.addEventListener("change", () => {
-            const d = audio.duration || 0;
-            if (d) audio.currentTime = (seek.value / 1000) * d;
-            scrubbing = false; paint();
-          });
-          audio.addEventListener("pause", () => box.classList.remove("playing"));
-          audio.addEventListener("ended", () => box.classList.remove("playing"));
-        });
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach((e) => {
-            const v = e.target.querySelector("video");
-            if (v) { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }
-            if (!e.isIntersecting) {
-              const a = e.target.querySelector("audio");
-              if (a && !a.paused) a.pause();
-            }
-          });
-        }, { root: list, threshold: 0.6 });
-        list.querySelectorAll(".feed-card").forEach((c) => io.observe(c));
-        list.querySelectorAll(".feed-video-card video").forEach((v) => {
-          v.addEventListener("click", () => { v.muted = !v.muted; });
-        });
-      }
-
-      let loaded = false;
-      async function load() {
-        if (loaded) return; loaded = true;
-        try {
-          const res = await fetch("https://mijinefhweazopyersjr.supabase.co/functions/v1/control/feed/items");
-          const d = await res.json();
-          const items = Array.isArray(d.items) ? d.items : [];
-          list.innerHTML = items.length ? items.map(card).join("") : '<div class="feed-empty">Nothing here yet.</div>';
-          wire();
-        } catch {
-          loaded = false;
-          list.innerHTML = '<div class="feed-empty">Couldn\'t load the feed — check your connection.</div>';
-        }
-      }
-      load();
-      window.addEventListener("hashchange", () => { if (location.hash === "#feed") load(); });
-    })();
-</script>
+  </script>
 </body>
 </html>
