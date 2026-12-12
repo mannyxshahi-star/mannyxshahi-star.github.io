@@ -1840,7 +1840,9 @@
          offset + air) is subtracted as well as the head above:
          the card — composer included — must END above the
          floating bottom bar, never slide under it. */
-      height: calc(100svh - 354px - var(--dock-h) - 24px);
+      /* Message is only for messaging: no section head, the
+         chat fills the whole page between top bar and dock. */
+      height: calc(100svh - var(--topbar-h) - var(--dock-h) - 62px);
       min-height: 340px;
       border-radius: 34px;
       overflow: hidden;
@@ -2959,7 +2961,7 @@
       .dock { gap: 8px; }
       .dock .tab { min-height: 54px; border-radius: 999px; }
       .dock .tab-label { font-size: 0.9rem; }
-      .chat-shell { height: calc(100svh - 328px - var(--dock-h) - 26px); border-radius: 28px; }
+      .chat-shell { height: calc(100svh - var(--topbar-h) - var(--dock-h) - 64px); border-radius: 28px; }
       .msg-row { max-width: 88%; }
     }
 
@@ -5861,7 +5863,7 @@
 
     <!-- ==================== MESSAGE ==================== -->
     <section class="view" id="view-message" aria-labelledby="message-title">
-      <div class="section-head">
+      <div class="section-head" hidden>
         <div>
           <h2 id="message-title">Message</h2>
           <p>Say whatever you want — it lands straight in Manny's inbox.</p>
