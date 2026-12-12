@@ -1432,10 +1432,10 @@
       clip-path: none;
       opacity: 1;
       pointer-events: auto;
-      display: none;
+      display: block;
       background: #000;
     }
-    .today-vibe.is-playing #todayVibeYtWrap { display: block; }
+    #todayVibeYtWrap:has(> #todayVibeYtHost:empty) { display: none; }
     #todayVibeYtWrap iframe {
       width: 100% !important; height: 100% !important;
       opacity: 1 !important;
