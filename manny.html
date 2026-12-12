@@ -7200,7 +7200,7 @@
         if (controller) { try { controller.pause(); } catch (e) { /* already stopped */ } }
         stopYtPoll();
         ytWantPlay = false;
-        if (ytPlayer) { try { ytPlayer.pauseVideo(); } catch (e) { /* already stopped */ } }
+        ytStopFrame();
         card.classList.add("is-ended");
         setPlayingUI(false);
         setStatus("Preview ended");
@@ -7362,7 +7362,7 @@
            is loaded into the controller, the clock rewinds. */
         stopYtPoll();
         ytWantPlay = false;
-        if (ytPlayer) { try { ytPlayer.pauseVideo(); } catch (e) { /* already stopped */ } }
+        ytStopFrame();
         const uri = toUri(clean(song.spotifyUrl));
         if (uri && uri !== trackUri) {
           trackUri = uri;
@@ -7431,121 +7431,56 @@
           if (end != null && t >= end - 0.15) onSongNaturalEnd();
         }, 250);
       }
-      function ytLoadCurrent(autoplay) {
-        const song = curSong();
+      /* Direct embed, no IFrame API: the same plain
+         youtube-nocookie frame the Watch section uses, which
+         plays fine in mobile webviews where the API player
+         parks in Loading. Pause removes the frame; Play
+         recreates it at the elapsed offset. */
+      let ytFrame = null;
+      function ytEmbedSrc(song, offsetSec) {
         const id = ytIdOf(song);
-        if (!ytPlayer || !id) return;
-        const opts = { videoId: id, startSeconds: Math.floor(songStart(song)) };
+        const start = Math.floor(songStart(song) + (offsetSec || 0));
         const en = songEnd(song);
-        if (en != null) opts.endSeconds = Math.floor(en);
-        try {
-          if (autoplay) ytPlayer.loadVideoById(opts);
-          else ytPlayer.cueVideoById(opts);
-        } catch (e) { /* a later Play retries via ensureYtPlayer */ }
-        ytVideoId = id;
-        ytHasStarted = false;
-        ytWindowTotal();
-        renderClock();
-        if (autoplay) startYtPoll();
+        let src = "https://www.youtube-nocookie.com/embed/" + id +
+          "?autoplay=1&playsinline=1&rel=0&controls=0&disablekb=1&modestbranding=1&start=" + start;
+        if (en != null) src += "&end=" + Math.floor(en);
+        return src;
       }
-      function onYtState(e) {
-        if (!e || typeof e.data !== "number" || !window.YT) return;
-        /* Stale reports from a video the queue has left
-           behind never move the card. */
-        if (!isYtSong(curSong())) return;
-        try {
-          const data = ytPlayer && ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
-          if (data && data.video_id && data.video_id !== ytIdOf(curSong())) return;
-        } catch (err) { /* fall through on the state alone */ }
-        if (e.data === window.YT.PlayerState.PLAYING) {
+      function ytStopFrame() {
+        if (ytFrame) { ytFrame.remove(); ytFrame = null; }
+        ytPlayer = null;
+      }
+      function ytStartFrame(offsetSec) {
+        const song = curSong();
+        if (!ytHost || !ytIdOf(song)) return;
+        ytStopFrame();
+        const iframe = document.createElement("iframe");
+        iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+        iframe.setAttribute("playsinline", "");
+        iframe.title = "Today Vibe";
+        iframe.addEventListener("load", () => {
+          if (!ytWantPlay) return;
           ytHasStarted = true;
           pauseRequested = false;
-          ytWantPlay = true;
           ytWindowTotal();
           setPlayingUI(true);
           setStatus("Now playing");
-          startYtPoll();
-        } else if (e.data === window.YT.PlayerState.PAUSED) {
-          /* A pause AT the window's end is an end, not a
-             pause — YouTube sometimes parks there instead of
-             firing ENDED when endSeconds is set. */
-          let t = NaN;
-          try { t = ytPlayer.getCurrentTime(); } catch (err) { /* unknown position */ }
-          const en2 = songEnd(curSong());
-          if (isFinite(t) && en2 != null && t >= en2 - 0.35 && ytHasStarted) { onSongNaturalEnd(); return; }
-          ytWantPlay = false;
-          stopYtPoll();
-          setPlayingUI(false);
-          setStatus(ended ? "Preview ended" : "Paused");
-        } else if (e.data === window.YT.PlayerState.ENDED) {
-          onSongNaturalEnd();
-        }
+        });
+        iframe.src = ytEmbedSrc(song, offsetSec || 0);
+        ytHost.appendChild(iframe);
+        ytFrame = iframe;
+        ytPlayer = iframe;
+        ytVideoId = ytIdOf(song);
+        ytWindowTotal();
+        renderClock();
       }
-      function createYtPlayer(autoplay) {
-        const song = curSong();
-        const id = ytIdOf(song);
-        if (!id || !ytHost || ytPlayer) return;
-        ytVideoId = id;
-        try {
-          ytPlayer = new window.YT.Player("todayVibeYtHost", {
-            width: 240,
-            height: 135,
-            videoId: id,
-            playerVars: {
-              autoplay: autoplay ? 1 : 0,
-              controls: 0,
-              disablekb: 1,
-              playsinline: 1,
-              rel: 0,
-              modestbranding: 1,
-              start: Math.floor(songStart(song))
-            },
-            events: {
-              onReady: () => {
-                ytReady = true;
-                ytWindowTotal();
-                renderClock();
-                if (ytWantPlay) ytLoadCurrent(true);
-              },
-              onStateChange: onYtState,
-              onError: () => { setStatus("Couldn't play this one here"); }
-            }
-          });
-        } catch (e) { ytPlayer = null; setStatus("Couldn't play this one here"); }
+      function ytLoadCurrent(autoplay) {
+        if (!ytIdOf(curSong())) return;
+        if (autoplay) { ytHasStarted = false; ytStartFrame(0); }
+        else ytStopFrame();
       }
       function ensureYtPlayer(autoplay) {
-        if (ytPlayer) { ytLoadCurrent(autoplay); return; }
-        if (window.YT && typeof window.YT.Player === "function") { createYtPlayer(autoplay); return; }
-        if (!ytApiRequested) {
-          ytApiRequested = true;
-          /* Chain any onYouTubeIframeAPIReady already on the
-             page instead of clobbering it. */
-          const prev = window.onYouTubeIframeAPIReady;
-          window.onYouTubeIframeAPIReady = () => {
-            if (typeof prev === "function") { try { prev(); } catch (e) { /* other listener is best-effort */ } }
-            if (!ytPlayer && isYtSong(curSong())) createYtPlayer(ytWantPlay);
-          };
-          const tag = document.createElement("script");
-          tag.src = "https://www.youtube.com/iframe_api";
-          tag.async = true;
-          tag.onerror = () => { if (ytWantPlay) setStatus("Couldn't load YouTube"); };
-          document.head.appendChild(tag);
-        }
-        /* The API may already be loaded by another part of
-           the page (its ready callback long fired) — poll for
-           it rather than waiting on a callback that will
-           never come again. */
-        let tries = 0;
-        const iv = window.setInterval(() => {
-          tries += 1;
-          if (ytPlayer) { window.clearInterval(iv); return; }
-          if (window.YT && typeof window.YT.Player === "function") {
-            window.clearInterval(iv);
-            if (isYtSong(curSong())) createYtPlayer(ytWantPlay);
-            return;
-          }
-          if (tries > 60) { window.clearInterval(iv); if (ytWantPlay) setStatus("Couldn't load YouTube"); }
-        }, 300);
+        if (autoplay) ytStartFrame(0);
       }
       renderClock();
 
@@ -7758,7 +7693,7 @@
           if (isPlaying) {
             ytWantPlay = false;
             pauseRequested = true;
-            if (ytPlayer) { try { ytPlayer.pauseVideo(); } catch (e) { /* state syncs via onStateChange */ } }
+            ytStopFrame();
             stopYtPoll();
             setPlayingUI(false);
             setStatus("Paused");
@@ -7768,10 +7703,8 @@
           ytWantPlay = true;
           setStatus("Loading\u2026");
           armYtWatchdog();
-          if (!ytPlayer) { ensureYtPlayer(true); return; }
           if (!ytHasStarted || ytVideoId !== ytIdOf(curSong())) { ytLoadCurrent(true); return; }
-          try { ytPlayer.playVideo(); } catch (e) { /* onStateChange re-syncs the UI */ }
-          startYtPoll();
+          ytStartFrame(Math.floor(currentElapsed() / 1000));
           return;
         }
         if (usingFallback) {
