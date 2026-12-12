@@ -7684,17 +7684,25 @@
          fallback frame (which now autoplays) rather than
          leaving the tap dead. */
       /* YouTube watchdog: on a slow or filtered connection the
-         hidden player can sit in Loading forever. If playback
-         hasn't confirmed in ten seconds, hand over to the
-         Spotify preview instead of leaving the card stuck. */
+         hidden player can sit in Loading forever. Retry the
+         load once after ten seconds; if it still hasn't
+         confirmed after another ten, say so plainly instead
+         of leaving the card stuck. No Spotify fallback. */
+      let ytRetried = false;
       function armYtWatchdog() {
-        window.setTimeout(() => {
-          if (!ytWantPlay || isPlaying || ended || usingFallback) return;
+        ytRetried = false;
+        window.setTimeout(function check() {
+          if (!ytWantPlay || isPlaying || ended) return;
+          if (!ytRetried) {
+            ytRetried = true;
+            if (ytPlayer) ytLoadCurrent(true); else ensureYtPlayer(true);
+            window.setTimeout(check, 10000);
+            return;
+          }
           ytWantPlay = false;
           stopYtPoll();
-          if (ytPlayer) { try { ytPlayer.pauseVideo(); } catch (e) { /* already silent */ } }
-          if (trackUri) { wantPlay = true; fallbackPlay(); }
-          else setStatus("Couldn't load YouTube — check your VPN");
+          setPlayingUI(false);
+          setStatus("YouTube isn't loading — check your VPN");
         }, 10000);
       }
       function armPlayWatchdog() {
