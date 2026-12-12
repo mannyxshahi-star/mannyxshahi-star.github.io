@@ -1414,6 +1414,20 @@
       display: block;
       width: 1px !important; height: 1px !important;
       border: 0;
+    }
+    /* The YouTube player keeps a real size, just invisible:
+       mobile webviews refuse audible playback from a 1px
+       clipped frame and park it in Loading forever. */
+    #todayVibeYtWrap {
+      width: 240px; height: 135px;
+      clip-path: none;
+      opacity: 0.01;
+      z-index: 0;
+    }
+    #todayVibeYtWrap iframe {
+      width: 240px !important; height: 135px !important;
+    }
+    .tv-player iframe, .tv-embed {
       opacity: 0;
       pointer-events: none;
     }
@@ -7474,8 +7488,8 @@
         ytVideoId = id;
         try {
           ytPlayer = new window.YT.Player("todayVibeYtHost", {
-            width: 1,
-            height: 1,
+            width: 240,
+            height: 135,
             videoId: id,
             playerVars: {
               autoplay: autoplay ? 1 : 0,
