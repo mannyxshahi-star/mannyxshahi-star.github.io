@@ -5646,32 +5646,67 @@
     #view-message .chat-head { display: none; }
     #view-message .chat-log { padding-inline: 4px; }
     #view-message .composer { margin-inline: 0; }
-    /* Name setup as a floating popup over the scene. */
+    /* Name setup: a tiny pill in the corner above the message
+       bar. Tap it and it grows, keyboard opens, OK sits beside
+       the field. Confirm — or just send a message — and it
+       shrinks away. It never takes real space. */
     #view-message .setup-card {
       position: fixed;
-      left: 50%; top: 46%;
-      translate: -50% -50%;
-      width: min(420px, calc(100vw - 40px));
+      left: 14px;
+      bottom: calc(var(--dock-h) + 106px);
+      width: auto;
       margin: 0;
+      padding: 5px;
       z-index: 70;
-      background: rgba(14, 18, 24, 0.55);
-      backdrop-filter: blur(18px) saturate(1.3);
-      -webkit-backdrop-filter: blur(18px) saturate(1.3);
-      box-shadow: 0 24px 70px rgba(0,0,0,0.5), 0 0 0 100vmax rgba(4,6,10,0.38);
-      animation: setupPopIn 620ms cubic-bezier(0.22, 1.36, 0.36, 1) both;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 999px;
+      background: rgba(14, 18, 24, 0.45);
+      backdrop-filter: blur(14px) saturate(1.3);
+      -webkit-backdrop-filter: blur(14px) saturate(1.3);
+      box-shadow: 0 10px 34px rgba(0,0,0,0.45);
+      animation: setupPillIn 560ms cubic-bezier(0.22, 1.36, 0.36, 1) both;
+      transition: background 240ms ease;
     }
-    @keyframes setupPopIn {
-      from { opacity: 0; scale: 0.82; filter: blur(10px); }
-      to { opacity: 1; scale: 1; filter: blur(0); }
+    #view-message .setup-card:focus-within { background: rgba(14, 18, 24, 0.72); }
+    #view-message .setup-card input {
+      width: 98px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: width 380ms cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    #view-message .setup-card input::placeholder { color: rgba(255,255,255,0.65); }
+    #view-message .setup-card:focus-within input { width: 168px; }
+    #view-message .setup-card button {
+      flex: 0 0 auto;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(145deg, #3d9bff, #1f6fe0);
+      cursor: pointer;
+      transition: transform 260ms cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    #view-message .setup-card button:active { transform: scale(0.9); }
+    @keyframes setupPillIn {
+      from { opacity: 0; scale: 0.6; translate: 0 14px; filter: blur(6px); }
+      to { opacity: 1; scale: 1; translate: 0 0; filter: blur(0); }
     }
     #view-message .setup-card.leaving {
-      animation: setupPopOut 560ms cubic-bezier(0.55, 0, 0.85, 0.36) both;
+      animation: setupPillOut 520ms cubic-bezier(0.55, 0, 0.85, 0.36) both;
       pointer-events: none;
     }
-    @keyframes setupPopOut {
+    @keyframes setupPillOut {
       0% { opacity: 1; scale: 1; filter: blur(0); }
-      35% { opacity: 1; scale: 1.04; filter: blur(2px); }
-      100% { opacity: 0; scale: 0.78; filter: blur(16px); translate: -50% calc(-50% - 46px); }
+      30% { opacity: 1; scale: 1.06; filter: blur(1px); }
+      100% { opacity: 0; scale: 0.4; translate: -30px 26px; filter: blur(10px); }
     }
   </style>
 </head>
@@ -5920,15 +5955,9 @@
             <div class="bubble invite-bubble" lang="fa" dir="rtl">پیامی داری؟ ناشناس بهم بگو 😉</div>
           </div>
 
-          <div class="setup-card glass" id="setupCard">
-            <h3>Before you write</h3>
-            <p>Pick how you appear in this chat. Nothing here is public.</p>
-            <div class="setup-field">
-              <label for="chatName">Display name</label>
-              <input id="chatName" type="text" autocomplete="off" placeholder="Anonymous" maxlength="40" />
-            </div>
-            <p class="setup-assurance">Safe &amp; anonymous — your name is only shown to Manny. Replies appear right here in this chat.</p>
-            <button class="btn primary" id="chatStart" type="button">Start chatting</button>
+          <div class="setup-card glass" id="setupCard" title="Pick how you appear — optional">
+            <input id="chatName" type="text" autocomplete="off" placeholder="Your name?" maxlength="40" aria-label="Display name (optional)" />
+            <button id="chatStart" type="button" aria-label="Confirm name">OK</button>
           </div>
 
           <div class="identity-bar" id="identityBar" hidden>
