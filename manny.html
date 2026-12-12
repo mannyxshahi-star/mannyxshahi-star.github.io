@@ -5760,6 +5760,30 @@
     .purpose-q { font-size: 19px; font-weight: 650; color: #eef2e4; }
     .purpose-a { font-size: 16px; line-height: 1.9; color: #d7dfc6; }
     .purpose-hint { font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: #8fa695; }
+    .purpose-pop {
+      position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 22px;
+      background: rgba(4,10,7,.55);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .purpose-pop[hidden] { display: none; }
+    .purpose-pop-card {
+      position: relative; width: min(92vw, 440px); padding: 34px 30px 30px; text-align: center;
+      border-radius: 30px; color: #e6ecd9;
+      background: rgba(20,40,30,.62); border: 1px solid rgba(199,203,184,.24);
+      backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      box-shadow: 0 34px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12);
+      animation: purposeIn .32s cubic-bezier(.2,.9,.3,1.2);
+    }
+    @keyframes purposeIn { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+    .purpose-pop-card h3 { margin: 0 0 10px; font-size: 20px; font-weight: 680; color: #f2f5e8; }
+    .purpose-pop-card p { margin: 0; font-size: 16px; line-height: 1.9; color: #d7dfc6; }
+    .purpose-divider { height: 1px; margin: 24px 8px; background: linear-gradient(90deg, transparent, rgba(199,203,184,.4), transparent); }
+    .purpose-close {
+      position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid rgba(199,203,184,.28); background: rgba(15,31,23,.5); color: #e6ecd9;
+      font-size: 20px; line-height: 1; cursor: pointer;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
 </style>
 </head>
 <body>
@@ -5875,11 +5899,20 @@
 
 
 
-      <button type="button" class="purpose-card" id="purposeCard" aria-label="What is the purpose of this site?">
-        <span class="purpose-q" id="purposeQ">What&rsquo;s the purpose of this site?</span>
-        <span class="purpose-a" id="purposeA" hidden>There&rsquo;s no purpose behind it. We just made it. Kiss kiss, bye.</span>
-        <span class="purpose-hint" id="purposeHint">tap</span>
+      <button type="button" class="purpose-card" id="purposeCard" aria-haspopup="dialog">
+        <span class="purpose-q">What&rsquo;s the purpose of this site?</span>
+        <span class="purpose-hint">tap</span>
       </button>
+      <div class="purpose-pop" id="purposePop" hidden>
+        <div class="purpose-pop-card" role="dialog" aria-modal="true" aria-label="Purpose of this site">
+          <button type="button" class="purpose-close" id="purposeClose" aria-label="Close">&times;</button>
+          <h3>What&rsquo;s the purpose of this site?</h3>
+          <p>There&rsquo;s no purpose behind it. We just made it. Kiss kiss, bye.</p>
+          <div class="purpose-divider"></div>
+          <h3 lang="fa" dir="rtl">هدف از ساخت این سایت چیه؟</h3>
+          <p lang="fa" dir="rtl">هیچ هدفی پشتش نیست، همین‌طوری زدیمش. ماچ بوس بای</p>
+        </div>
+      </div>
 
       <footer>
         <div><strong>Manny</strong> · Sound, silence, and everything in between.</div>
@@ -8937,27 +8970,16 @@
         });
       });
     })();
-      /* Purpose card: tap toggles English / Persian */
+      /* Purpose popup — both languages */
     (() => {
       const card = document.getElementById("purposeCard");
-      if (!card) return;
-      const q = document.getElementById("purposeQ");
-      const a = document.getElementById("purposeA");
-      const hint = document.getElementById("purposeHint");
-      let fa = false, opened = false;
-      card.addEventListener("click", () => {
-        if (!opened) { opened = true; a.hidden = false; hint.textContent = "فارسی"; return; }
-        fa = !fa;
-        if (fa) {
-          q.textContent = "هدف از ساخت این سایت چیه؟"; q.dir = "rtl"; q.lang = "fa";
-          a.textContent = "هیچ هدفی پشتش نیست، همین‌طوری زدیمش. ماچ بوس بای"; a.dir = "rtl"; a.lang = "fa";
-          hint.textContent = "English";
-        } else {
-          q.innerHTML = "What&rsquo;s the purpose of this site?"; q.dir = "ltr"; q.lang = "en";
-          a.innerHTML = "There&rsquo;s no purpose behind it. We just made it. Kiss kiss, bye."; a.dir = "ltr"; a.lang = "en";
-          hint.textContent = "فارسی";
-        }
-      });
+      const pop = document.getElementById("purposePop");
+      const close = document.getElementById("purposeClose");
+      if (!card || !pop) return;
+      card.addEventListener("click", () => { pop.hidden = false; });
+      close.addEventListener("click", () => { pop.hidden = true; });
+      pop.addEventListener("click", (e) => { if (e.target === pop) pop.hidden = true; });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") pop.hidden = true; });
     })();
 </script>
 </body>
