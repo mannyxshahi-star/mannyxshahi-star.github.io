@@ -5784,6 +5784,33 @@
       font-size: 20px; line-height: 1; cursor: pointer;
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     }
+    /* Reply quote + bar, clear chat */
+    .reply-quote {
+      display: block; margin-bottom: 7px; padding: 7px 10px; border-radius: 12px;
+      background: rgba(0,0,0,.22); border-left: 3px solid rgba(199,203,184,.75);
+      font-size: 12.5px; line-height: 1.5; opacity: .92; white-space: pre-wrap; word-break: break-word;
+    }
+    .reply-quote b { display: block; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
+    .bubble { cursor: pointer; }
+    .reply-bar {
+      display: flex; align-items: center; gap: 10px; margin: 0 6px 8px; padding: 9px 14px;
+      border-radius: 16px; background: rgba(15,31,23,.5); border: 1px solid rgba(199,203,184,.24);
+      font-size: 13px; color: #d7dfc6;
+    }
+    .reply-bar[hidden] { display: none; }
+    .reply-bar-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reply-bar-close {
+      flex: none; width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+      border: 1px solid rgba(199,203,184,.3); background: rgba(15,31,23,.55); color: #e6ecd9; font-size: 16px; line-height: 1;
+    }
+    .clear-chat-btn {
+      position: absolute; top: 84px; right: 16px; z-index: 30;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; font: inherit;
+      font-size: 12px; font-weight: 650; letter-spacing: .04em; color: #e6ecd9;
+      background: rgba(15,31,23,.42); border: 1px solid rgba(199,203,184,.28);
+      backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+      -webkit-tap-highlight-color: transparent;
+    }
 </style>
 </head>
 <body>
@@ -5993,6 +6020,7 @@
           </div>
         </div>
 
+        <button type="button" class="clear-chat-btn" id="clearChatBtn">Clear chat</button>
         <form class="composer glass glass-real" id="composerForm">
           <input class="hp-field" id="hpField" type="text" name="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <div class="attach-preview" id="attachPreview" hidden>
@@ -6000,6 +6028,10 @@
             <button class="attach-remove" id="attachRemove" type="button" aria-label="Remove photo">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
             </button>
+          </div>
+          <div class="reply-bar" id="replyBar" hidden>
+            <span class="reply-bar-text" id="replyBarText"></span>
+            <button class="reply-bar-close" id="replyBarClose" type="button" aria-label="Cancel reply">&times;</button>
           </div>
           <div class="composer-row">
             <button class="attach-btn" id="attachBtn" type="button" aria-label="Attach a photo">
@@ -8302,11 +8334,41 @@
       return row;
     }
 
-    function bubbleEl(text, cls) {
+    function bubbleEl(text, cls, replyTo) {
       const b = document.createElement("div");
       b.className = "bubble" + (cls ? " " + cls : "");
-      b.textContent = text;
+      if (replyTo && replyTo.text) {
+        const q = document.createElement("span");
+        q.className = "reply-quote";
+        const who = document.createElement("b");
+        who.textContent = replyTo.from === "owner" ? "Manny" : (identity.name || "You");
+        q.appendChild(who);
+        q.appendChild(document.createTextNode(String(replyTo.text).slice(0, 300)));
+        b.appendChild(q);
+      }
+      b.appendChild(document.createTextNode(text));
       return b;
+    }
+    let replyTarget = null;
+    function setReplyTarget(target) {
+      replyTarget = target;
+      const bar = document.getElementById("replyBar");
+      const label = document.getElementById("replyBarText");
+      if (target) {
+        label.textContent = "Replying to " + (target.from === "owner" ? "Manny" : "yourself") + ": " + target.text;
+        bar.hidden = false;
+        composerInput.focus({ preventScroll: true });
+      } else bar.hidden = true;
+    }
+    function wireReply(row, id, text, from) {
+      row.querySelectorAll(".bubble, .photo-bubble").forEach((el) => {
+        el.title = "Tap to reply";
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("a")) return;
+          setReplyTarget({ id: String(id), text: String(text || "Photo").slice(0, 300), from });
+        });
+      });
+      return row;
     }
 
     function addBubble(side, text, cls) {
@@ -8353,13 +8415,13 @@
       return seen ? "✓✓ Seen" : "✓ Sent";
     }
 
-    function addOwnBubble(text, serverId, seen) {
+    function addOwnBubble(text, serverId, seen, replyTo) {
       const id = String(serverId);
       renderedIds.add(id);
       const row = addRow("me", () => {
         const stack = document.createElement("div");
         stack.className = "bubble-stack";
-        stack.appendChild(bubbleEl(text));
+        stack.appendChild(bubbleEl(text, null, replyTo));
         const status = document.createElement("div");
         status.className = "msg-status";
         status.textContent = statusText(!!seen);
@@ -8367,12 +8429,12 @@
         ownStatusEls.set(id, status);
         return stack;
       });
-      return row;
+      return wireReply(row, id, text, "me");
     }
 
-    function addOwnerBubble(text, serverId) {
+    function addOwnerBubble(text, serverId, replyTo) {
       renderedIds.add(String(serverId));
-      return addBubble("them", text);
+      return wireReply(addRow("them", () => bubbleEl(text, null, replyTo)), serverId, text, "owner");
     }
 
     /* Photo bubbles. A synced photo is served by the API's media
@@ -8423,12 +8485,12 @@
         ownStatusEls.set(id, status);
         return stack;
       });
-      return row;
+      return wireReply(row, id, caption || "Photo", "me");
     }
 
     function addOwnerPhotoBubble(fileId, caption, serverId) {
       renderedIds.add(String(serverId));
-      return addRow("them", () => photoBubbleEl(mediaUrl(fileId), caption, mediaUrl(fileId)));
+      return wireReply(addRow("them", () => photoBubbleEl(mediaUrl(fileId), caption, mediaUrl(fileId))), serverId, caption || "Photo", "owner");
     }
 
     /* Pull the thread from the server and reconcile: new owner
@@ -8499,13 +8561,13 @@
           if (msg.from === "owner") {
             if (!renderedIds.has(id)) {
               if (isPhoto) addOwnerPhotoBubble(msg.fileId, String(msg.text || ""), id);
-              else addOwnerBubble(String(msg.text || ""), id);
+              else addOwnerBubble(String(msg.text || ""), id, msg.replyTo || null);
               newlySeen.push(id);
             }
           } else {
             if (!renderedIds.has(id)) {
               if (isPhoto) addOwnPhotoBubble(null, msg.fileId, String(msg.text || ""), id, !!msg.seen);
-              else addOwnBubble(String(msg.text || ""), id, !!msg.seen);
+              else addOwnBubble(String(msg.text || ""), id, !!msg.seen, msg.replyTo || null);
             } else {
               const status = ownStatusEls.get(id);
               if (status) status.textContent = statusText(!!msg.seen);
@@ -8693,7 +8755,9 @@
       sending = true;
       sendBtn.disabled = true;
       playSendSound();
-      const optimisticRow = (!photo && message) ? addBubble("me", message) : null;
+      const sentReply = replyTarget;
+      const optimisticRow = (!photo && message) ? addRow("me", () => bubbleEl(message, null, sentReply)) : null;
+      setReplyTarget(null);
       if (optimisticRow) scrollChat();
       composerInput.value = "";
       growComposer();
@@ -8711,6 +8775,7 @@
           meta: await visitorMeta()
         };
         if (photo) payload.photo = photo;
+        if (sentReply) payload.replyTo = sentReply;
         const response = await fetch(API_BASE + "/api/send", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -8724,7 +8789,7 @@
         const serverId = result.id !== undefined && result.id !== null ? result.id : result.messageId;
         if (serverId !== undefined && serverId !== null) {
           if (photo) addOwnPhotoBubble(photo, result.fileId || null, message, serverId, false);
-          else addOwnBubble(message, serverId, false);
+          else addOwnBubble(message, serverId, false, sentReply);
         }
         syncThread();
       } catch (error) {
@@ -8740,6 +8805,26 @@
       }
     }
 
+    document.getElementById("replyBarClose").addEventListener("click", () => setReplyTarget(null));
+    document.getElementById("clearChatBtn").addEventListener("click", async () => {
+      if (!window.confirm("Clear this chat? All messages here will be deleted.")) return;
+      try {
+        const response = await fetch(API_BASE + "/api/clear", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ threadId: threadId })
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result || result.ok !== true) throw new Error("clear failed");
+        chatLog.innerHTML = "";
+        renderedIds.clear();
+        ownStatusEls.clear();
+        setReplyTarget(null);
+        firstSyncDone = false;
+      } catch (e) {
+        window.alert("Couldn't clear the chat — try again.");
+      }
+    });
     composerForm.addEventListener("submit", (event) => {
       event.preventDefault();
       doSend();
