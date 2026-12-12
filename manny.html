@@ -5745,7 +5745,22 @@
       30% { opacity: 1; scale: 1.06; filter: blur(1px); }
       100% { opacity: 0; scale: 0.4; translate: -30px 26px; filter: blur(10px); }
     }
-  </style>
+      /* Purpose card — bottom of Home */
+    .purpose-card {
+      display: grid; gap: 10px; justify-items: center; text-align: center;
+      width: min(92vw, 520px); margin: 34px auto 8px; padding: 26px 28px 20px;
+      border-radius: 28px; cursor: pointer; font: inherit; color: inherit;
+      background: rgba(20,40,30,.46); border: 1px solid rgba(199,203,184,.20);
+      backdrop-filter: blur(18px) saturate(1.45); -webkit-backdrop-filter: blur(18px) saturate(1.45);
+      box-shadow: 0 24px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.10);
+      transition: transform .25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .purpose-card:active { transform: scale(.985); }
+    .purpose-q { font-size: 19px; font-weight: 650; color: #eef2e4; }
+    .purpose-a { font-size: 16px; line-height: 1.9; color: #d7dfc6; }
+    .purpose-hint { font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: #8fa695; }
+</style>
 </head>
 <body>
   <div class="mesh" id="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -5859,6 +5874,12 @@
       </header>
 
 
+
+      <button type="button" class="purpose-card" id="purposeCard" aria-label="What is the purpose of this site?">
+        <span class="purpose-q" id="purposeQ">What&rsquo;s the purpose of this site?</span>
+        <span class="purpose-a" id="purposeA" hidden>There&rsquo;s no purpose behind it. We just made it. Kiss kiss, bye. 💋</span>
+        <span class="purpose-hint" id="purposeHint">tap</span>
+      </button>
 
       <footer>
         <div><strong>Manny</strong> · Sound, silence, and everything in between.</div>
@@ -8916,6 +8937,28 @@
         });
       });
     })();
-  </script>
+      /* Purpose card: tap toggles English / Persian */
+    (() => {
+      const card = document.getElementById("purposeCard");
+      if (!card) return;
+      const q = document.getElementById("purposeQ");
+      const a = document.getElementById("purposeA");
+      const hint = document.getElementById("purposeHint");
+      let fa = false, opened = false;
+      card.addEventListener("click", () => {
+        if (!opened) { opened = true; a.hidden = false; hint.textContent = "فارسی"; return; }
+        fa = !fa;
+        if (fa) {
+          q.textContent = "هدف از ساخت این سایت چیه؟"; q.dir = "rtl"; q.lang = "fa";
+          a.textContent = "هیچ هدفی پشتش نیست، همین‌طوری زدیمش. ماچ بوس بای 💋"; a.dir = "rtl"; a.lang = "fa";
+          hint.textContent = "English";
+        } else {
+          q.innerHTML = "What&rsquo;s the purpose of this site?"; q.dir = "ltr"; q.lang = "en";
+          a.innerHTML = "There&rsquo;s no purpose behind it. We just made it. Kiss kiss, bye. 💋"; a.dir = "ltr"; a.lang = "en";
+          hint.textContent = "فارسی";
+        }
+      });
+    })();
+</script>
 </body>
 </html>
