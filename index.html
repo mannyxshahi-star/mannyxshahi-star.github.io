@@ -1418,15 +1418,30 @@
     /* The YouTube player keeps a real size, just invisible:
        mobile webviews refuse audible playback from a 1px
        clipped frame and park it in Loading forever. */
+    /* Visible player: mobile webviews keep invisible media
+       muted no matter what — the video shows in the card
+       while it plays, like Watch. */
     #todayVibeYtWrap {
-      width: 240px; height: 135px;
+      position: relative;
+      left: auto; bottom: auto;
+      width: 100%; height: auto;
+      aspect-ratio: 16 / 9;
+      margin-top: 14px;
+      border-radius: 16px;
+      overflow: hidden;
       clip-path: none;
-      opacity: 0.01;
-      z-index: 0;
+      opacity: 1;
+      pointer-events: auto;
+      display: none;
+      background: #000;
     }
+    .today-vibe.is-playing #todayVibeYtWrap { display: block; }
     #todayVibeYtWrap iframe {
-      width: 240px !important; height: 135px !important;
+      width: 100% !important; height: 100% !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
     }
+    #todayVibeYtHost { width: 100%; height: 100%; }
     .tv-player iframe, .tv-embed {
       opacity: 0;
       pointer-events: none;
