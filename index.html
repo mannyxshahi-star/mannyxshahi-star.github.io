@@ -8528,7 +8528,7 @@
     function startSync() {
       if (syncTimer) return;
       syncThread();
-      syncTimer = window.setInterval(syncThread, 10000);
+      syncTimer = window.setInterval(syncThread, 2500);
     }
     function stopSync() {
       if (!syncTimer) return;
@@ -8692,6 +8692,9 @@
 
       sending = true;
       sendBtn.disabled = true;
+      playSendSound();
+      const optimisticRow = (!photo && message) ? addBubble("me", message) : null;
+      if (optimisticRow) scrollChat();
       composerInput.value = "";
       growComposer();
       clearPhoto();
@@ -8717,21 +8720,22 @@
         if (!response.ok || !result || result.ok !== true) throw new Error("send failed");
         window.clearTimeout(typingTimer);
         if (typingRow) typingRow.remove();
+        if (optimisticRow) optimisticRow.remove();
         const serverId = result.id !== undefined && result.id !== null ? result.id : result.messageId;
         if (serverId !== undefined && serverId !== null) {
           if (photo) addOwnPhotoBubble(photo, result.fileId || null, message, serverId, false);
           else addOwnBubble(message, serverId, false);
         }
-        playSendSound();
         syncThread();
       } catch (error) {
         window.clearTimeout(typingTimer);
         if (typingRow) typingRow.remove();
+        if (optimisticRow) optimisticRow.remove();
         addBubble("them", ERROR_TEXT, "error-bubble");
       } finally {
-        cooldownUntil = performance.now() + 20000;
+        cooldownUntil = performance.now() + 2000;
         sending = false;
-        window.setTimeout(() => { sendBtn.disabled = false; }, 20000);
+        window.setTimeout(() => { sendBtn.disabled = false; }, 2000);
         scrollChat();
       }
     }
