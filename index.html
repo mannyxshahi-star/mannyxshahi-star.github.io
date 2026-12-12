@@ -7457,7 +7457,7 @@
         const start = Math.floor(songStart(song) + (offsetSec || 0));
         const en = songEnd(song);
         let src = "https://www.youtube.com/embed/" + id +
-          "?autoplay=1&enablejsapi=1&playsinline=1&rel=0&controls=0&disablekb=1&modestbranding=1&origin=" +
+          "?autoplay=1&enablejsapi=1&playsinline=1&rel=0&controls=1&modestbranding=1&origin=" +
           encodeURIComponent(location.origin) + "&start=" + start;
         if (en != null) src += "&end=" + Math.floor(en);
         return src;
