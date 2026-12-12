@@ -8380,6 +8380,55 @@
     /* Pull the thread from the server and reconcile: new owner
        replies appear as incoming bubbles; own bubbles pick up
        their read state ("✓ Sent" / "✓✓ Seen"). */
+    /* iMessage-style sounds, synthesized — no audio files.
+       Send: soft whoosh. Receive: two-tone ding. */
+    let audioCtx = null;
+    function ensureAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) { /* no audio */ }
+      return audioCtx;
+    }
+    document.addEventListener("pointerdown", ensureAudio, { passive: true });
+    document.addEventListener("keydown", ensureAudio);
+    function playSendSound() {
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      const dur = 0.38;
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buffer;
+      const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.Q.value = 1.1;
+      filter.frequency.setValueAtTime(500, t);
+      filter.frequency.exponentialRampToValueAtTime(3400, t + dur * 0.75);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t); src.stop(t + dur);
+    }
+    function playReceiveSound() {
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      [[1318.5, 0], [1760, 0.09]].forEach(([freq, offset]) => {
+        const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = freq;
+        const harm = ctx.createOscillator(); harm.type = "sine"; harm.frequency.value = freq * 2;
+        const gain = ctx.createGain(); const harmGain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, t + offset);
+        gain.gain.exponentialRampToValueAtTime(0.16, t + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.55);
+        harmGain.gain.value = 0.25;
+        osc.connect(gain).connect(ctx.destination);
+        harm.connect(harmGain).connect(gain);
+        osc.start(t + offset); osc.stop(t + offset + 0.6);
+        harm.start(t + offset); harm.stop(t + offset + 0.6);
+      });
+    }
+    let firstSyncDone = false;
+
     async function syncThread() {
       if (!threadId) return;
       try {
@@ -8409,7 +8458,11 @@
             }
           }
         });
-        if (newlySeen.length) reportOwnerSeen(newlySeen);
+        if (newlySeen.length) {
+          reportOwnerSeen(newlySeen);
+          if (firstSyncDone) playReceiveSound();
+        }
+        firstSyncDone = true;
       } catch (e) { /* offline or API unreachable — the next poll retries */ }
     }
 
@@ -8615,6 +8668,7 @@
           if (photo) addOwnPhotoBubble(photo, result.fileId || null, message, serverId, false);
           else addOwnBubble(message, serverId, false);
         }
+        playSendSound();
         syncThread();
       } catch (error) {
         window.clearTimeout(typingTimer);
