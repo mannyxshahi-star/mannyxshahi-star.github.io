@@ -5600,7 +5600,6 @@
       margin: 0 auto 14px;
       border-radius: 22px;
       overflow: hidden;
-      cursor: pointer;
       border: 1px solid rgba(255, 255, 255, 0.18);
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
       background: #0b0e16;
@@ -5894,9 +5893,8 @@
         <div class="section-index">04 / MESSAGE</div>
       </div>
 
-      <div class="meme-card" id="memeCard" role="button" tabindex="0" aria-label="Play meme">
-        <img id="memeImg" src="meme-poster.jpg" alt="Arnold stare meme" width="384" height="164" />
-        <div class="meme-play" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg></span></div>
+      <div class="meme-card" id="memeCard">
+        <img id="memeImg" src="meme.gif" alt="Arnold stare meme" width="384" height="164" />
       </div>
 
       <div class="chat-shell glass">
@@ -8854,42 +8852,7 @@
   </script>
 
   <script>
-    /* Meme card: poster until clicked, GIF on click, click
-       again to stop. The GIF loads only on first click so
-       the page never pays for it unasked. */
     (function () {
-      var card = document.getElementById("memeCard");
-      if (card) {
-        var img = document.getElementById("memeImg");
-        var poster = "meme-poster.jpg", gif = "meme.gif";
-        var loaded = false, playing = false;
-        function toggle() {
-          if (playing) {
-            img.src = poster; playing = false;
-            card.classList.remove("playing");
-            return;
-          }
-          if (loaded) {
-            img.src = gif; playing = true;
-            card.classList.add("playing");
-            return;
-          }
-          card.classList.add("loading");
-          var pre = new Image();
-          pre.onload = function () {
-            loaded = true;
-            card.classList.remove("loading");
-            img.src = gif; playing = true;
-            card.classList.add("playing");
-          };
-          pre.onerror = function () { card.classList.remove("loading"); };
-          pre.src = gif;
-        }
-        card.addEventListener("click", toggle);
-        card.addEventListener("keydown", function (e) {
-          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
-        });
-      }
       /* Locked dock tabs: no navigation, just a small shake. */
       document.querySelectorAll(".dock .tab.locked").forEach(function (tab) {
         tab.addEventListener("click", function (e) {
