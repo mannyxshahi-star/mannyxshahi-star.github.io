@@ -7442,7 +7442,7 @@
         const start = Math.floor(songStart(song) + (offsetSec || 0));
         const en = songEnd(song);
         let src = "https://www.youtube-nocookie.com/embed/" + id +
-          "?autoplay=1&playsinline=1&rel=0&controls=0&disablekb=1&modestbranding=1&start=" + start;
+          "?autoplay=1&mute=1&enablejsapi=1&playsinline=1&rel=0&controls=0&disablekb=1&modestbranding=1&start=" + start;
         if (en != null) src += "&end=" + Math.floor(en);
         return src;
       }
@@ -7460,6 +7460,19 @@
         iframe.title = "Today Vibe";
         iframe.addEventListener("load", () => {
           if (!ytWantPlay) return;
+          /* Autoplay only starts muted in mobile webviews;
+             unmute through the player command channel — the
+             Play tap is the user gesture that allows sound. */
+          const cmd = (func, args) => {
+            try {
+              iframe.contentWindow.postMessage(
+                JSON.stringify({ event: "command", func: func, args: args || [] }), "*");
+            } catch (e) { /* frame gone */ }
+          };
+          [300, 900, 1800].forEach((ms) => window.setTimeout(() => {
+            if (ytFrame !== iframe || !ytWantPlay) return;
+            cmd("unMute"); cmd("setVolume", [100]); cmd("playVideo");
+          }, ms));
           ytHasStarted = true;
           pauseRequested = false;
           ytWindowTotal();
