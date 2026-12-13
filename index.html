@@ -1997,6 +1997,7 @@
       border-bottom-left-radius: 6px;
     }
     .photo-bubble a { display: block; }
+    .msg-video { display: block; width: min(72vw, 340px); max-height: 420px; border-radius: 16px; background: #000; }
     .msg-photo {
       display: block;
       width: 100%;
@@ -8436,6 +8437,30 @@
       return wireReply(row, id, caption || "Photo", "me");
     }
 
+    function videoBubbleEl(src, caption) {
+      const wrap = document.createElement("div");
+      wrap.className = "photo-bubble";
+      const v = document.createElement("video");
+      v.className = "msg-video";
+      v.src = src;
+      v.controls = true;
+      v.playsInline = true;
+      v.preload = "metadata";
+      wrap.appendChild(v);
+      if (caption) {
+        const cap = document.createElement("div");
+        cap.className = "photo-caption";
+        cap.textContent = caption;
+        wrap.appendChild(cap);
+      }
+      return wrap;
+    }
+
+    function addOwnerVideoBubble(fileId, caption, serverId) {
+      renderedIds.add(String(serverId));
+      return wireReply(addRow("them", () => videoBubbleEl(mediaUrl(fileId), caption)), serverId, caption || "Video", "owner");
+    }
+
     function addOwnerPhotoBubble(fileId, caption, serverId) {
       renderedIds.add(String(serverId));
       return wireReply(addRow("them", () => photoBubbleEl(mediaUrl(fileId), caption, mediaUrl(fileId))), serverId, caption || "Photo", "owner");
@@ -8506,9 +8531,11 @@
           if (!msg || msg.id === undefined || msg.id === null) return;
           const id = String(msg.id);
           const isPhoto = msg.kind === "photo" && !!msg.fileId;
+          const isVideo = msg.kind === "video" && !!msg.fileId;
           if (msg.from === "owner") {
             if (!renderedIds.has(id)) {
-              if (isPhoto) addOwnerPhotoBubble(msg.fileId, String(msg.text || ""), id);
+              if (isVideo) addOwnerVideoBubble(msg.fileId, String(msg.text || ""), id);
+              else if (isPhoto) addOwnerPhotoBubble(msg.fileId, String(msg.text || ""), id);
               else addOwnerBubble(String(msg.text || ""), id, msg.replyTo || null);
               newlySeen.push(id);
             }
