@@ -5623,55 +5623,6 @@
     }
     .tab.shake { animation: tab-shake 0.28s ease 2; }
 
-    /* ---------- Message scene ----------
-       Transparency belongs to Message only: footsteps,
-       a gauntlet stroking the doe's head, then his eyes
-       alone inside the closed helmet. The layer fades in
-       full-screen behind the transparent chat glass; the
-       rest of the site keeps its own skin. */
-    .msg-scene {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
-      background: #140d08;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.7s ease;
-    }
-    html.msg-scene-on .msg-scene { opacity: 1; }
-    .msg-scene video {
-      width: 100%; height: 100%;
-      object-fit: cover;
-      object-position: center 62%;
-      display: block;
-    }
-    .msg-scene-shade {
-      position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(8, 6, 4, 0.42), rgba(8, 6, 4, 0.12) 36%, rgba(8, 6, 4, 0.18) 64%, rgba(8, 6, 4, 0.46));
-    }
-    :root[data-theme="light"] .msg-scene-shade {
-      background: linear-gradient(180deg, rgba(255, 248, 238, 0.64), rgba(255, 248, 238, 0.44) 40%, rgba(255, 248, 238, 0.60));
-    }
-    #view-message .section-head {
-      color: #fff7ea;
-      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
-    }
-    #view-message .section-head p { color: rgba(255, 244, 224, 0.88); }
-    #view-message .section-index { color: rgba(255, 244, 224, 0.78); }
-    :root[data-theme="light"] #view-message .section-head { color: var(--text); text-shadow: none; }
-    :root[data-theme="light"] #view-message .section-head p { color: var(--muted); }
-    /* Frameless chat: no box at all — bubbles float over the
-       film and only the bottom message bar remains. */
-    #view-message .chat-shell {
-      background: transparent;
-      border: none;
-      box-shadow: none;
-      border-radius: 0;
-      overflow: visible;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
     #view-message .chat-head { display: none; }
     #view-message .chat-log { padding-inline: 4px; padding-bottom: 96px; }
     /* The message bar is pinned: fixed above the dock, it
@@ -5815,9 +5766,6 @@
 </head>
 <body>
   <div class="mesh" id="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="msg-scene" id="msgScene" aria-hidden="true">
-    <video id="msgSceneVideo" src="deer-knight.mp4" poster="deer-knight-poster.jpg" muted loop playsinline preload="metadata"></video>
-    <div class="msg-scene-shade"></div>
   </div>
   <div class="scroll-progress" aria-hidden="true"></div>
 
@@ -9027,26 +8975,6 @@
   </script>
 
 
-  <script>
-    /* Message scene: fades in and plays only while the
-       Message view is open; every other view is untouched. */
-    (function () {
-      var video = document.getElementById("msgSceneVideo");
-      if (!video) return;
-      function sync() {
-        var on = (window.location.hash || "#home") === "#message";
-        document.documentElement.classList.toggle("msg-scene-on", on);
-        if (on) {
-          var p = video.play();
-          if (p && p.catch) p.catch(function () {});
-        } else {
-          video.pause();
-        }
-      }
-      window.addEventListener("hashchange", sync);
-      sync();
-    })();
-  </script>
   <script>
     (function () {
       /* Locked dock tabs: shake instead of navigating. */
