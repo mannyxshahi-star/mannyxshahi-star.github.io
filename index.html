@@ -8670,10 +8670,21 @@
     }
     document.addEventListener("pointerdown", ensureAudio, { passive: true });
     document.addEventListener("keydown", ensureAudio);
-    function playSendSound() {
+    /* Mic capture can suspend/interrupt the context (Android audio
+       focus), and scheduling into a suspended context swallows the
+       sound. Always wait for resume, then schedule from "now". */
+    function whenAudioRunning(fn) {
       const ctx = ensureAudio(); if (!ctx) return;
-      const t = ctx.currentTime;
-      const dur = 0.38;
+      if (ctx.state === "running") { fn(ctx); return; }
+      let done = false;
+      const run = () => { if (!done) { done = true; fn(ctx); } };
+      try { ctx.resume().then(run).catch(run); } catch (e) { run(); }
+      window.setTimeout(run, 400);
+    }
+    function playSendSound() {
+     whenAudioRunning((ctx) => {
+      const t = ctx.currentTime + 0.01;
+      const dur = 0.45;
       const buffer = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -8683,20 +8694,21 @@
       filter.frequency.exponentialRampToValueAtTime(3400, t + dur * 0.75);
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.5, t + 0.09);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(filter).connect(gain).connect(ctx.destination);
       src.start(t); src.stop(t + dur);
+     });
     }
     function playReceiveSound() {
-      const ctx = ensureAudio(); if (!ctx) return;
-      const t = ctx.currentTime;
+     whenAudioRunning((ctx) => {
+      const t = ctx.currentTime + 0.01;
       [[1318.5, 0], [1760, 0.09]].forEach(([freq, offset]) => {
         const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = freq;
         const harm = ctx.createOscillator(); harm.type = "sine"; harm.frequency.value = freq * 2;
         const gain = ctx.createGain(); const harmGain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, t + offset);
-        gain.gain.exponentialRampToValueAtTime(0.16, t + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.28, t + offset + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.55);
         harmGain.gain.value = 0.25;
         osc.connect(gain).connect(ctx.destination);
@@ -8704,19 +8716,25 @@
         osc.start(t + offset); osc.stop(t + offset + 0.6);
         harm.start(t + offset); harm.stop(t + offset + 0.6);
       });
+     });
     }
     function playRecBlip(up) {
-      const ctx = ensureAudio(); if (!ctx) return;
-      const t = ctx.currentTime;
-      [[up ? 880 : 1174.7, 0], [up ? 1318.5 : 880, 0.09]].forEach(([freq, offset]) => {
+     whenAudioRunning((ctx) => {
+      const t = ctx.currentTime + 0.01;
+      [[up ? 880 : 1174.7, 0], [up ? 1318.5 : 880, 0.1]].forEach(([freq, offset]) => {
         const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = freq;
-        const gain = ctx.createGain();
+        const harm = ctx.createOscillator(); harm.type = "sine"; harm.frequency.value = freq * 2;
+        const gain = ctx.createGain(); const harmGain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, t + offset);
-        gain.gain.exponentialRampToValueAtTime(0.12, t + offset + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.35, t + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.4);
+        harmGain.gain.value = 0.2;
         osc.connect(gain).connect(ctx.destination);
-        osc.start(t + offset); osc.stop(t + offset + 0.32);
+        harm.connect(harmGain).connect(gain);
+        osc.start(t + offset); osc.stop(t + offset + 0.45);
+        harm.start(t + offset); harm.stop(t + offset + 0.45);
       });
+     });
     }
     let firstSyncDone = false;
 
@@ -9020,6 +9038,7 @@
     let rec = null;
     function stopRecTracks(r) {
       const x = r || rec;
+      if (x && x.srcNode) { try { x.srcNode.disconnect(); } catch (e) {} x.srcNode = null; }
       if (x && x.stream) x.stream.getTracks().forEach((t) => t.stop());
       if (x && x.raf) cancelAnimationFrame(x.raf);
       if (x && x.timer) window.clearInterval(x.timer);
@@ -9028,12 +9047,19 @@
       if (!rec) return;
       const r = rec; rec = null;
       r.sendIt = sendIt;
-      playRecBlip(false);
-      try { r.mr.stop(); } catch (e) { stopRecTracks(r); composerForm.classList.remove("recording"); }
+      /* No blip here: while the mic is live the phone suppresses
+         WebAudio output. The stop handler blips after tracks stop
+         (cancel) and doSend whooshes after tracks stop (send). */
+      try { r.mr.stop(); } catch (e) {
+        stopRecTracks(r); composerForm.classList.remove("recording");
+        window.setTimeout(() => playRecBlip(false), 200);
+      }
     }
     micBtn.addEventListener("click", async () => {
       if (rec || sending) return;
+      playRecBlip(true);
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        playRecBlip(false);
         addBubble("them", "Voice messages aren't supported in this browser.", "error-bubble");
         return;
       }
@@ -9041,6 +9067,7 @@
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
+        playRecBlip(false);
         addBubble("them", "Microphone access was denied — allow it in your browser settings to send a voice message.", "error-bubble");
         return;
       }
@@ -9056,7 +9083,11 @@
         const dur = Math.max(1, Math.round((performance.now() - startedAt) / 1000));
         stopRecTracks(mr.__recRef);
         composerForm.classList.remove("recording");
-        if (!mr.__sendIt || !chunks.length) return;
+        if (!mr.__sendIt || !chunks.length) {
+          /* Let audio focus return to playback before blipping. */
+          window.setTimeout(() => playRecBlip(false), 200);
+          return;
+        }
         const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
         const blobUrl = URL.createObjectURL(blob);
         const reader = new FileReader();
@@ -9067,6 +9098,7 @@
       try {
         const ctx = ensureAudio();
         const srcNode = ctx.createMediaStreamSource(stream);
+        if (rec) rec.srcNode = srcNode;
         const analyser = ctx.createAnalyser(); analyser.fftSize = 256;
         srcNode.connect(analyser);
         const data = new Uint8Array(analyser.frequencyBinCount);
@@ -9089,7 +9121,6 @@
       }, 250);
       recTime.textContent = "0:00";
       composerForm.classList.add("recording");
-      playRecBlip(true);
       mr.start(250);
     });
     document.getElementById("recCancel").addEventListener("click", () => {
