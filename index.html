@@ -8214,7 +8214,18 @@
       if (!window.sessionStorage.getItem("mx_visit")) {
         window.sessionStorage.setItem("mx_visit", "1");
         visitorMeta().then((meta) => {
-          const payload = JSON.stringify({ threadId, meta });
+          /* Entry section + referrer ride along for the owner's live
+             visit alert; owner=true when this browser holds a panel
+             login session (same origin), so his own visits don't
+             alert him. Just a boolean — no session data leaves. */
+          let ownerVisit = false;
+          try { ownerVisit = Boolean(window.localStorage.getItem("mannyPersonalControlSession")); } catch (e) { /* ignore */ }
+          const entryHash = (window.location.hash || "#home").slice(1);
+          const payload = JSON.stringify({
+            threadId, meta, owner: ownerVisit,
+            entry: ["home", "watch", "message"].includes(entryHash) ? entryHash : "home",
+            ref: document.referrer || ""
+          });
           /* text/plain on purpose: it keeps the ping a CORS-simple
              request, so no preflight — an application/json beacon
              can be silently dropped cross-origin. The server parses

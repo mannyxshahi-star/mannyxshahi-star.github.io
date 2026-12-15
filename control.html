@@ -4,6 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0d1440" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="پنل کنترل" />
+<link rel="manifest" href="./control-manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="./control-icon-192.png" />
+<link rel="apple-touch-icon" href="./control-icon-192.png" />
 <title>پنل کنترل سایت</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap');
@@ -26,6 +34,7 @@
   .addrow{display:flex;gap:8px;margin-top:12px}.addrow .field{min-width:0;flex:1}.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-top:1px solid var(--border);margin-top:16px;padding-top:14px}.status{font-size:12px;color:var(--dim)}.errorbox{margin-top:12px;border:1px solid var(--border);border-radius:24px;background:var(--surface);padding:12px 16px;font-size:12px;color:var(--danger)}
   .song{border:1px solid var(--border);border-radius:24px;background:var(--surface-alt);padding:12px;margin-top:12px}.song-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.song-head h3{margin:0;font-size:14px;font-weight:900}.remove{display:flex;width:36px;height:36px;flex-shrink:0;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--surface);font-size:18px;font-weight:700;color:var(--danger)}.preview{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:24px;background:var(--surface);padding:10px;margin-top:10px}.preview img,.preview .ph{width:48px;height:48px;flex-shrink:0;border-radius:16px;object-fit:cover}.preview .ph{display:flex;align-items:center;justify-content:center;background:var(--surface-alt);font-size:24px;color:var(--dim)}.preview b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.preview span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dim);margin-top:2px}.grid2{display:grid;gap:10px;margin-top:10px}@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}.rangebox{border:1px solid var(--border);border-radius:24px;background:var(--surface);padding:12px;margin-top:10px}.range-top{display:flex;justify-content:space-between;gap:8px;font-size:12px}.range-top b{color:var(--text)}.range-wrap{position:relative;height:34px;margin-top:8px}.range-track{position:absolute;top:15px;right:0;left:0;height:6px;border-radius:999px;background:var(--surface-alt)}.range-fill{position:absolute;top:15px;height:6px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}input[type=range].dual{position:absolute;inset:0;width:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;pointer-events:none}input[type=range].dual::-webkit-slider-runnable-track{background:transparent;border:none}input[type=range].dual::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:26px;height:26px;border-radius:999px;background:var(--text);border:3px solid var(--accent);box-shadow:0 2px 10px rgba(2,6,24,.55);cursor:grab}input[type=range].dual::-moz-range-track{background:transparent;border:none}input[type=range].dual::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:999px;background:var(--text);border:3px solid var(--accent);box-shadow:0 2px 10px rgba(2,6,24,.55);cursor:grab}.range-meta{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:var(--dim)}.range-meta b{color:var(--text)}
   .login{margin-top:12px}.login-grid{display:grid;gap:10px}@media(min-width:640px){.login-grid{grid-template-columns:1fr 1fr auto;align-items:end}}
+.thread-row{display:flex;align-items:center;gap:10px;width:100%;text-align:right;border:1px solid var(--border);border-radius:16px;padding:10px 12px;color:var(--text);background:var(--surface);font:inherit;cursor:pointer}.thread-row:active{transform:scale(.99)}.unread-badge{flex-shrink:0;min-width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(120deg,#14b8a6,#1c39bb)}.bubble{max-width:86%;border-radius:18px;padding:9px 12px;font-size:14px;line-height:1.7;border:1px solid var(--border)}.bubble-visitor{justify-self:start;background:var(--surface-alt);border-bottom-right-radius:6px}.bubble-owner{justify-self:end;background:linear-gradient(120deg,rgba(20,184,166,.32),rgba(28,57,187,.45));border-bottom-left-radius:6px}
 </style>
 </head>
 <body>
@@ -41,6 +50,8 @@
     </div>
   </div>
 
+  <div id="appBanner" class="glass section hidden" style="margin-top:12px" aria-label="نصب اپ و نوتیف"></div>
+
   <section id="loginBox" class="glass section login hidden" aria-label="ورود مالک">
     <h2>ورود مالک</h2>
     <div class="login-grid">
@@ -54,10 +65,12 @@
   <div class="glass-deep tabs" role="tablist" aria-label="بخش‌های پنل کنترل">
     <button role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="true" class="active" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14v3"/><path d="M12 9v8"/><path d="M17 5v12"/></svg>آمار</button>
     <button role="tab" id="tab-watch" aria-controls="panel-watch" aria-selected="false" data-tab="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>واچ</button>
+    <button role="tab" id="tab-messages" aria-controls="panel-messages" aria-selected="false" data-tab="messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>پیام‌ها</button>
   </div>
 
   <div id="panel-stats" class="panel" role="tabpanel" aria-labelledby="tab-stats"></div>
   <div id="panel-watch" class="panel hidden" role="tabpanel" aria-labelledby="tab-watch"></div>
+  <div id="panel-messages" class="panel hidden" role="tabpanel" aria-labelledby="tab-messages"></div>
 </main>
 <script>
 const API_BASE="https://mijinefhweazopyersjr.supabase.co/functions/v1/api";
@@ -127,9 +140,163 @@ async function loadConfig(){try{if(isOwner()){const d=await adminApi("/api/admin
 async function saveConfig(kind){if(!isOwner())return;const setStatus=t=>{if(kind==="watch"){watchStatus=t;renderWatch()}else{moodStatus=t;renderMood()}};setStatus("در حال ذخیره…");try{const d=await adminApi("/api/admin/config",{method:"POST",body:JSON.stringify(config)});config=d.config;serverConfig=JSON.parse(JSON.stringify(config));if(kind==="watch"){watchError="";watchStatus="منتشر شده روی سایت"}else{moodError="";moodStatus="منتشر شده روی سایت"}}catch(e){if(kind==="watch")watchError="ذخیره ناموفق بود؛ اتصال را بررسی و دوباره تلاش کن.";else moodError="ذخیره ناموفق بود؛ اتصال را بررسی و دوباره تلاش کن."}renderWatch();renderMood()}
 
 async function loadAll(){await Promise.all([loadStats(),loadConfig()])}
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-selected",String(x===b))});["stats","watch"].forEach(t=>$("panel-"+t).classList.toggle("hidden",t!==b.dataset.tab))});
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-selected",String(x===b))});["stats","watch","messages"].forEach(t=>$("panel-"+t).classList.toggle("hidden",t!==b.dataset.tab));if(b.dataset.tab==="messages")loadThreads();else stopMsgPoll()});
 $("refreshBtn").onclick=loadStats;$("authBtn").onclick=()=>{if(isOwner()){saveSession(null);loadAll()}else{$("loginBox").classList.toggle("hidden");$("email").focus()}};$("loginBtn").onclick=login;
-loadSession();loadAll();
+
+/* ===== PWA install + web push + messages tab ===== */
+const VAPID_PUBLIC_KEY="BGpvpVaTCnriTpbQH0AlNKcXUym1Tk2mC8L67293WUGBqKwa-YfQHbJ8zAjGc_HnY84c6gwkle6fZnPySUTx9a4";
+let swReg=null,deferredInstall=null;
+if("serviceWorker" in navigator){navigator.serviceWorker.register("./control-sw.js").then(r=>{swReg=r;syncPushState()}).catch(()=>{})}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;renderAppBanner()});
+window.addEventListener("appinstalled",()=>{deferredInstall=null;renderAppBanner()});
+const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIosSafari=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&/Safari/.test(navigator.userAgent)&&!/CriOS|FxiOS/.test(navigator.userAgent);
+function renderAppBanner(){
+  const box=$("appBanner");if(!box)return;
+  let dismissed=false;try{dismissed=localStorage.getItem("mx_app_banner")==="1"}catch{}
+  const canInstall=Boolean(deferredInstall)&&!isStandalone();
+  const iosHint=isIosSafari()&&!isStandalone();
+  const pushSupported="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  const pushState=!pushSupported?"unsupported":Notification.permission;
+  const showPush=pushSupported&&pushState!=="granted";
+  if(dismissed||(!canInstall&&!iosHint&&!showPush)){box.classList.add("hidden");box.innerHTML="";return}
+  box.classList.remove("hidden");
+  box.innerHTML=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div style="flex:1;min-width:160px"><b style="font-size:14px">اپ پنل کنترل</b>
+    <div class="small muted">${iosHint?"برای نصب: دکمه اشتراک‌گذاری سافاری ← «Add to Home Screen»":pushState==="denied"?"نوتیف تو تنظیمات مرورگر بسته شده؛ از اونجا بازش کن":"نصبش کن و نوتیف بازدید و پیام رو مستقیم بگیر"}</div></div>
+    ${canInstall?`<button id="installBtn" class="btn-primary" type="button">نصب اپ پنل</button>`:""}
+    ${showPush&&pushState!=="denied"?`<button id="pushBtn" class="btn-ghost" type="button">فعال کردن نوتیف</button>`:""}
+    <button id="bannerClose" class="btn-ghost" type="button" aria-label="بستن" style="padding:8px 12px;min-height:36px">✕</button></div>
+    <p id="pushMsg" class="small muted" style="margin:6px 0 0"></p>`;
+  const ib=$("installBtn");if(ib)ib.onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;renderAppBanner()};
+  const pb=$("pushBtn");if(pb)pb.onclick=enablePush;
+  $("bannerClose").onclick=()=>{try{localStorage.setItem("mx_app_banner","1")}catch{}renderAppBanner()};
+}
+function urlB64ToU8(s){const pad="=".repeat((4-s.length%4)%4);const b=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function panelAdminApi(path,opts={}){
+  const call=async()=>{const headers={"Content-Type":"application/json",...(opts.headers||{})};if(session?.access_token)headers.Authorization="Bearer "+session.access_token;const res=await fetch(API_BASE+path,{...opts,headers});const data=await res.json().catch(()=>({ok:false,error:"bad_response"}));if(!res.ok||data.ok===false)throw new Error(data.error||("http_"+res.status));return data};
+  try{return await call()}catch(e){if(String(e.message).includes("not_admin")&&await refreshSession())return call();throw e}
+}
+async function postSubscription(sub){await panelAdminApi("/api/admin/push-subscribe",{method:"POST",body:JSON.stringify({subscription:sub.toJSON?sub.toJSON():sub})})}
+async function syncPushState(){
+  renderAppBanner();
+  try{
+    if(!swReg||!isOwner()||!("PushManager" in window)||Notification.permission!=="granted")return;
+    const sub=await swReg.pushManager.getSubscription();
+    if(sub)await postSubscription(sub).catch(()=>{});
+  }catch{}
+}
+async function enablePush(){
+  const msg=$("pushMsg");
+  try{
+    if(!isOwner()){if(msg)msg.textContent="اول وارد پنل شو، بعد نوتیف رو فعال کن.";$("loginBox").classList.remove("hidden");return}
+    if(!swReg)swReg=await navigator.serviceWorker.ready;
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){if(msg)msg.textContent="اجازه نوتیف داده نشد.";renderAppBanner();return}
+    let sub=await swReg.pushManager.getSubscription();
+    if(!sub)sub=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(VAPID_PUBLIC_KEY)});
+    await postSubscription(sub);
+    if(msg)msg.textContent="نوتیف فعال شد ✅";
+    setTimeout(renderAppBanner,1500);
+  }catch(e){if(msg)msg.textContent="فعال‌سازی نوتیف نشد: "+(e.message||e)}
+}
+
+/* ----- messages tab ----- */
+let threadsCache=[],openThreadId=null,openThreadName="",msgPoll=null,recorder=null,recChunks=[],recStart=0,recStream=null;
+const fmtMsgTime=ts=>{const d=new Date(ts);return isNaN(d)?"":new Intl.DateTimeFormat("fa-IR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(d)};
+async function loadThreads(){
+  const box=$("panel-messages");if(!box)return;
+  if(!isOwner()){box.innerHTML=`<div class="glass section center"><p class="muted">برای دیدن پیام‌ها اول وارد پنل شو.</p></div>`;return}
+  if(openThreadId)return renderThread();
+  box.innerHTML=`<div class="glass section center"><p class="muted">در حال گرفتن پیام‌ها…</p></div>`;
+  try{
+    const d=await panelAdminApi("/api/admin/threads");
+    threadsCache=d.threads||[];
+    if(!threadsCache.length){box.innerHTML=`<div class="glass section center"><p class="muted">هنوز پیامی نیومده.</p></div>`;return}
+    box.innerHTML=`<div class="glass section"><h2>پیام‌ها</h2><div style="margin-top:10px;display:grid;gap:8px">${threadsCache.map(t=>`
+      <button type="button" class="thread-row" data-thread="${esc(t.threadId)}" data-name="${esc(t.name)}">
+        <span style="flex:1;min-width:0;text-align:right"><b>${esc(t.name)}</b>
+        <span class="small muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.lastFrom==="owner"?"تو: ":""}${esc(t.lastText)}</span></span>
+        <span class="small muted tnum" style="flex-shrink:0">${esc(fmtMsgTime(t.lastActivity))}</span>
+        ${t.unread?`<span class="unread-badge tnum">${fmt(t.unread)}</span>`:""}
+      </button>`).join("")}</div></div>`;
+    box.querySelectorAll("[data-thread]").forEach(b=>b.onclick=()=>{openThreadId=b.dataset.thread;openThreadName=b.dataset.name;renderThread()});
+  }catch(e){box.innerHTML=`<div class="glass section center"><p class="danger">گرفتن پیام‌ها نشد؛ اتصال رو بررسی کن.</p></div>`}
+}
+async function renderThread(){
+  const box=$("panel-messages");if(!box||!openThreadId)return;
+  try{
+    const d=await panelAdminApi("/api/admin/thread?thread="+encodeURIComponent(openThreadId));
+    const msgs=d.messages||[];
+    box.innerHTML=`<div class="glass section">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button id="threadBack" class="btn-ghost" type="button">→ برگشت</button>
+        <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(openThreadName)}</b>
+        <button id="threadRefresh" class="btn-ghost" type="button" aria-label="به‌روزرسانی">↻</button>
+      </div>
+      <div id="threadMsgs" style="margin-top:12px;display:grid;gap:8px;max-height:52vh;overflow-y:auto;padding:2px">
+      ${msgs.length?msgs.map(m=>`<div class="bubble ${m.from==="owner"?"bubble-owner":"bubble-visitor"}">
+        ${m.replyTo?`<div class="small muted" style="border-right:3px solid var(--accent);padding-right:6px;margin-bottom:4px">↩️ ${esc(m.replyTo.text)}</div>`:""}
+        ${m.kind==="photo"&&m.fileId?`<img src="${API_BASE}/api/media?f=${encodeURIComponent(m.fileId)}" alt="عکس" style="max-width:100%;border-radius:12px;display:block">`:""}
+        ${m.kind==="video"&&m.fileId?`<video controls playsinline preload="metadata" src="${API_BASE}/api/media?f=${encodeURIComponent(m.fileId)}" style="max-width:100%;border-radius:12px;display:block"></video>`:""}
+        ${m.kind==="voice"&&m.fileId?`<audio controls preload="metadata" src="${API_BASE}/api/media?f=${encodeURIComponent(m.fileId)}" style="width:230px;max-width:100%"></audio>`:""}
+        ${m.text?`<div style="white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div>`:""}
+        <div class="small muted tnum" style="margin-top:4px">${esc(fmtMsgTime(m.ts))}${m.from==="owner"?(m.seen?" · 👁 دیده شد":" · ارسال شد"):""}</div>
+      </div>`).join(""):`<p class="muted center">پیامی نیست.</p>`}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:flex-end">
+        <textarea id="replyText" class="field" rows="2" placeholder="جوابت رو بنویس…" style="flex:1;resize:vertical;border-radius:16px"></textarea>
+        <button id="replyMic" class="btn-ghost" type="button" aria-label="ویس">🎙</button>
+        <button id="replySend" class="btn-primary" type="button">ارسال</button>
+      </div>
+      <p id="replyMsg" class="small muted" style="margin:6px 0 0"></p>
+    </div>`;
+    const list=$("threadMsgs");list.scrollTop=list.scrollHeight;
+    $("threadBack").onclick=()=>{openThreadId=null;stopMsgPoll();loadThreads()};
+    $("threadRefresh").onclick=renderThread;
+    $("replySend").onclick=sendReplyText;
+    $("replyMic").onclick=toggleRecord;
+    startMsgPoll();
+  }catch(e){box.innerHTML=`<div class="glass section center"><p class="danger">گرفتن این گفتگو نشد.</p><button class="btn-ghost" type="button" onclick="openThreadId=null;loadThreads()">برگشت</button></div>`}
+}
+function startMsgPoll(){stopMsgPoll();msgPoll=setInterval(()=>{const p=$("panel-messages");if(openThreadId&&p&&!p.classList.contains("hidden")&&document.visibilityState==="visible"&&!recorder)renderThread()},20000)}
+function stopMsgPoll(){if(msgPoll){clearInterval(msgPoll);msgPoll=null}}
+async function sendReplyText(){
+  const ta=$("replyText"),msg=$("replyMsg"),btn=$("replySend");
+  const text=ta.value.trim();if(!text)return;
+  btn.disabled=true;msg.textContent="در حال ارسال…";
+  try{await panelAdminApi("/api/admin/reply",{method:"POST",body:JSON.stringify({threadId:openThreadId,text})});await renderThread()}
+  catch(e){msg.textContent="ارسال نشد؛ دوباره تلاش کن.";btn.disabled=false}
+}
+async function toggleRecord(){
+  const btn=$("replyMic"),msg=$("replyMsg");
+  if(recorder){recorder.stop();return}
+  try{
+    recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:{ideal:48000}}});
+  }catch(e){msg.textContent="دسترسی به میکروفون داده نشد.";return}
+  const mime=["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/ogg;codecs=opus","audio/webm;codecs=opus","audio/webm"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+  recChunks=[];recStart=Date.now();
+  recorder=new MediaRecorder(recStream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:128000});
+  recorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
+  recorder.onstop=async()=>{
+    const dur=Math.round((Date.now()-recStart)/1000);
+    recStream.getTracks().forEach(t=>t.stop());recStream=null;recorder=null;
+    btn.textContent="🎙";
+    if(dur<1){msg.textContent="ویس خیلی کوتاه بود.";return}
+    msg.textContent="در حال ارسال ویس…";
+    const blob=new Blob(recChunks,{type:mime||"audio/webm"});
+    const dataUrl=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
+    try{await panelAdminApi("/api/admin/reply",{method:"POST",body:JSON.stringify({threadId:openThreadId,audio:dataUrl,audioDur:dur})});await renderThread()}
+    catch(e){msg.textContent="ارسال ویس نشد؛ دوباره تلاش کن."}
+  };
+  recorder.start();
+  btn.textContent="⏹";
+  msg.textContent="در حال ضبط… برای ارسال دوباره بزن.";
+  setTimeout(()=>{if(recorder)recorder.stop()},120000);
+}
+renderAppBanner();
+
+loadSession();loadAll();syncPushState();
 </script>
 </body>
 </html>
