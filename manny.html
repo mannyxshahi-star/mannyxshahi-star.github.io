@@ -2179,6 +2179,37 @@
     .send-btn:active { transform: scale(0.9); transition-duration: 70ms; }
     .send-btn:disabled { opacity: 0.45; }
     .send-btn svg { width: 19px; height: 19px; margin-left: 2px; }
+
+    /* Voice messages — iOS-style: mic button, recording bar with
+       live waveform, audio bubble with waveform player. */
+    .mic-btn{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--field-border);background:var(--field-bg);color:var(--muted);display:grid;place-items:center;transition:transform 300ms var(--ease-spring),color 180ms ease,opacity 180ms ease}
+    .mic-btn:active{transform:scale(.9);transition-duration:70ms}
+    .mic-btn svg{width:20px;height:20px}
+    .composer.has-text .mic-btn{display:none}
+    .composer:not(.has-text) .send-btn{display:none}
+    .rec-bar{display:none;align-items:center;gap:10px;padding:4px 2px}
+    .composer.recording .rec-bar{display:flex}
+    .composer.recording .composer-row{display:none}
+    .rec-dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 0 rgba(255,59,48,.55);animation:recPulse 1.15s ease-out infinite}
+    @keyframes recPulse{0%{box-shadow:0 0 0 0 rgba(255,59,48,.55)}70%{box-shadow:0 0 0 11px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+    .rec-time{flex:0 0 auto;font-variant-numeric:tabular-nums;font-weight:700;font-size:.92rem;color:var(--text);min-width:38px}
+    .rec-wave{flex:1 1 auto;display:flex;align-items:center;gap:2.5px;height:34px;overflow:hidden}
+    .rec-wave i{flex:1 1 0;min-width:2.5px;height:4px;border-radius:3px;background:linear-gradient(180deg,#7dd3fc,#0a84ff);transition:height 70ms linear}
+    .rec-cancel{flex:0 0 auto;border:none;background:none;color:var(--muted);font:inherit;font-size:.85rem;font-weight:700;padding:6px 2px;white-space:nowrap}
+    .rec-send{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.34);background:linear-gradient(135deg,#53b6ff,#0877d8);color:#fff;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 10px 22px rgba(0,0,0,.28);transition:transform 300ms var(--ease-spring)}
+    .rec-send:active{transform:scale(.9);transition-duration:70ms}
+    .rec-send svg{width:19px;height:19px;margin-left:2px}
+    .voice-bubble{display:flex;align-items:center;gap:10px;padding:9px 13px 9px 9px;border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18);min-width:min(64vw,248px)}
+    .msg-row.me .voice-bubble{background:linear-gradient(160deg,#3fa9f5,#0a6fe0);color:#fff;border-bottom-right-radius:6px}
+    .msg-row.them .voice-bubble{background:var(--bubble-them);color:var(--text);border-bottom-left-radius:6px}
+    .voice-play{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:none;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#0a6fe0;transition:transform 250ms var(--ease-spring)}
+    .msg-row.them .voice-play{background:linear-gradient(135deg,#53b6ff,#0877d8);color:#fff}
+    .voice-play:active{transform:scale(.88)}
+    .voice-play svg{width:15px;height:15px}
+    .voice-wave{flex:1 1 auto;display:flex;align-items:center;gap:2.5px;height:30px}
+    .voice-wave i{flex:1 1 0;min-width:2.5px;border-radius:3px;background:currentColor;opacity:.32;transition:opacity 120ms ease}
+    .voice-wave i.on{opacity:1}
+    .voice-dur{flex:0 0 auto;font-variant-numeric:tabular-nums;font-size:.8rem;font-weight:700;opacity:.85}
     /* Honeypot — invisible to humans, tempting to bots */
     .hp-field {
       position: absolute;
@@ -6040,7 +6071,19 @@
             </button>
             <input type="file" id="photoInput" accept="image/*" hidden />
             <textarea id="composerInput" rows="1" placeholder="Message…" aria-label="Your message"></textarea>
+            <button class="mic-btn" id="micBtn" type="button" aria-label="Record a voice message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+            </button>
             <button class="send-btn" id="sendBtn" type="submit" aria-label="Send message">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.85 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87l.01 6.53Z"/></svg>
+            </button>
+          </div>
+          <div class="rec-bar" id="recBar" aria-live="polite">
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span class="rec-time" id="recTime">0:00</span>
+            <span class="rec-wave" id="recWave" aria-hidden="true"></span>
+            <button class="rec-cancel" id="recCancel" type="button">Cancel</button>
+            <button class="rec-send" id="recSend" type="button" aria-label="Send voice message">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.85 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87l.01 6.53Z"/></svg>
             </button>
           </div>
@@ -8191,10 +8234,30 @@
        ping, same never-break-the-page wrapping — durations are
        best-effort; a failed ping changes nothing on the page. */
     try {
+      /* Per-section journey: seconds in home/watch/message, tracked
+         from the hash (the router is hash-driven), paused while the
+         tab is hidden. Rides the duration heartbeat — no new ping. */
+      const journey = { home: 0, watch: 0, message: 0 };
+      const journeyView = () => {
+        const n = (window.location.hash || "#home").slice(1);
+        return journey.hasOwnProperty(n) ? n : "home";
+      };
+      let journeyCur = journeyView();
+      let journeySince = performance.now();
+      const journeyFlush = () => {
+        const now = performance.now();
+        if (!document.hidden) journey[journeyCur] += (now - journeySince) / 1000;
+        journeySince = now;
+      };
+      window.addEventListener("hashchange", () => { journeyFlush(); journeyCur = journeyView(); });
+      document.addEventListener("visibilitychange", () => { journeyFlush(); });
       const sendDuration = () => {
         try {
+          journeyFlush();
           const durSec = Math.max(0, Math.round(performance.now() / 1000));
-          const payload = JSON.stringify({ threadId, durSec });
+          const sections = {};
+          Object.keys(journey).forEach((k) => { sections[k] = Math.round(journey[k]); });
+          const payload = JSON.stringify({ threadId, durSec, sections });
           let sent = false;
           if (navigator.sendBeacon) {
             sent = navigator.sendBeacon(API_BASE + "/api/duration", new Blob([payload], { type: "text/plain" }));
@@ -8300,6 +8363,9 @@
       composerInput.style.height = Math.min(120, composerInput.scrollHeight) + "px";
     }
     composerInput.addEventListener("input", growComposer);
+    composerInput.addEventListener("input", () => {
+      composerForm.classList.toggle("has-text", composerInput.value.trim().length > 0 || !!pendingPhoto);
+    });
     composerInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -8362,10 +8428,10 @@
       } else bar.hidden = true;
     }
     function wireReply(row, id, text, from) {
-      row.querySelectorAll(".bubble, .photo-bubble").forEach((el) => {
+      row.querySelectorAll(".bubble, .photo-bubble, .voice-bubble").forEach((el) => {
         el.title = "Tap to reply";
         el.addEventListener("click", (e) => {
-          if (e.target.closest("a")) return;
+          if (e.target.closest("a, button")) return;
           setReplyTarget({ id: String(id), text: String(text || "Photo").slice(0, 300), from });
         });
       });
@@ -8518,6 +8584,77 @@
       return wireReply(addRow("them", () => photoBubbleEl(mediaUrl(fileId), caption, mediaUrl(fileId))), serverId, caption || "Photo", "owner");
     }
 
+    /* Voice bubbles — iOS-style player: round play button, waveform
+       bars that fill as it plays, duration. Bars are deterministic
+       pseudo-random heights seeded by message id. */
+    function fmtVoiceDur(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60), s2 = Math.floor(sec % 60);
+      return m + ":" + String(s2).padStart(2, "0");
+    }
+    function voiceBubbleEl(src, seed) {
+      const wrap = document.createElement("div");
+      wrap.className = "voice-bubble";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "voice-play"; btn.setAttribute("aria-label", "Play voice message");
+      const playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+      const pauseSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
+      btn.innerHTML = playSvg;
+      const wave = document.createElement("span"); wave.className = "voice-wave";
+      let h = 7;
+      const seedStr = String(seed || src || "v");
+      for (let i = 0; i < seedStr.length; i++) h = (h * 31 + seedStr.charCodeAt(i)) >>> 0;
+      const bars = [];
+      for (let i = 0; i < 26; i++) {
+        h = (h * 1103515245 + 12345) >>> 0;
+        const bar = document.createElement("i");
+        bar.style.height = (5 + (h % 22)) + "px";
+        wave.appendChild(bar); bars.push(bar);
+      }
+      const dur = document.createElement("span"); dur.className = "voice-dur"; dur.textContent = "0:00";
+      const audio = new Audio(); audio.preload = "metadata"; audio.src = src;
+      audio.addEventListener("loadedmetadata", () => { dur.textContent = fmtVoiceDur(audio.duration); });
+      audio.addEventListener("timeupdate", () => {
+        const frac = audio.duration ? audio.currentTime / audio.duration : 0;
+        bars.forEach((b, i) => b.classList.toggle("on", i / bars.length <= frac));
+        dur.textContent = fmtVoiceDur(audio.paused && audio.currentTime === 0 ? audio.duration : audio.currentTime);
+      });
+      audio.addEventListener("ended", () => {
+        btn.innerHTML = playSvg;
+        bars.forEach((b) => b.classList.remove("on"));
+        dur.textContent = fmtVoiceDur(audio.duration);
+      });
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".voice-bubble audio").forEach((a) => { if (a !== audio) a.pause(); });
+        if (audio.paused) { audio.play().catch(() => {}); btn.innerHTML = pauseSvg; }
+        else { audio.pause(); btn.innerHTML = playSvg; }
+      });
+      audio.addEventListener("pause", () => { if (!audio.ended) btn.innerHTML = playSvg; });
+      wrap.appendChild(btn); wrap.appendChild(wave); wrap.appendChild(dur); wrap.appendChild(audio);
+      audio.style.display = "none";
+      return wrap;
+    }
+    function addOwnVoiceBubble(src, serverId, seen) {
+      const id = String(serverId);
+      renderedIds.add(id);
+      const row = addRow("me", () => {
+        const stack = document.createElement("div");
+        stack.className = "bubble-stack";
+        stack.appendChild(voiceBubbleEl(src, id));
+        const status = document.createElement("div");
+        status.className = "msg-status";
+        status.textContent = statusText(!!seen);
+        stack.appendChild(status);
+        ownStatusEls.set(id, status);
+        return stack;
+      });
+      return wireReply(row, id, "Voice message", "me");
+    }
+    function addOwnerVoiceBubble(fileId, serverId) {
+      renderedIds.add(String(serverId));
+      return wireReply(addRow("them", () => voiceBubbleEl(mediaUrl(fileId), serverId)), serverId, "Voice message", "owner");
+    }
+
     /* Pull the thread from the server and reconcile: new owner
        replies appear as incoming bubbles; own bubbles pick up
        their read state ("✓ Sent" / "✓✓ Seen"). */
@@ -8568,6 +8705,19 @@
         harm.start(t + offset); harm.stop(t + offset + 0.6);
       });
     }
+    function playRecBlip(up) {
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      [[up ? 880 : 1174.7, 0], [up ? 1318.5 : 880, 0.09]].forEach(([freq, offset]) => {
+        const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = freq;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, t + offset);
+        gain.gain.exponentialRampToValueAtTime(0.12, t + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.28);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t + offset); osc.stop(t + offset + 0.32);
+      });
+    }
     let firstSyncDone = false;
 
     async function syncThread() {
@@ -8584,16 +8734,19 @@
           const id = String(msg.id);
           const isPhoto = msg.kind === "photo" && !!msg.fileId;
           const isVideo = msg.kind === "video" && !!msg.fileId;
+          const isVoice = msg.kind === "voice" && !!msg.fileId;
           if (msg.from === "owner") {
             if (!renderedIds.has(id)) {
-              if (isVideo) addOwnerVideoBubble(msg.fileId, String(msg.text || ""), id);
+              if (isVoice) addOwnerVoiceBubble(msg.fileId, id);
+              else if (isVideo) addOwnerVideoBubble(msg.fileId, String(msg.text || ""), id);
               else if (isPhoto) addOwnerPhotoBubble(msg.fileId, String(msg.text || ""), id);
               else addOwnerBubble(String(msg.text || ""), id, msg.replyTo || null);
               newlySeen.push(id);
             }
           } else {
             if (!renderedIds.has(id)) {
-              if (isPhoto) addOwnPhotoBubble(null, msg.fileId, String(msg.text || ""), id, !!msg.seen);
+              if (isVoice) addOwnVoiceBubble(mediaUrl(msg.fileId), id, !!msg.seen);
+              else if (isPhoto) addOwnPhotoBubble(null, msg.fileId, String(msg.text || ""), id, !!msg.seen);
               else addOwnBubble(String(msg.text || ""), id, !!msg.seen, msg.replyTo || null);
             } else {
               const status = ownStatusEls.get(id);
@@ -8717,6 +8870,7 @@
       pendingPhoto = "";
       attachThumb.removeAttribute("src");
       attachPreview.hidden = true;
+      composerForm.classList.toggle("has-text", composerInput.value.trim().length > 0);
     }
 
     attachBtn.addEventListener("click", () => { photoInput.click(); });
@@ -8758,10 +8912,10 @@
        `sending`, and clears the composer before any await — so
        the second door always finds an empty field and stands
        down. A double-send is impossible. */
-    async function doSend() {
-      const message = composerInput.value.trim();
-      const photo = pendingPhoto;
-      if ((!message && !photo) || sending) return;
+    async function doSend(voice) {
+      const message = voice ? "" : composerInput.value.trim();
+      const photo = voice ? "" : pendingPhoto;
+      if ((!message && !photo && !voice) || sending) return;
 
       /* Anti-spam gates — silent drops, exactly as designed. */
       if (hpField.value) return;                                  /* honeypot filled */
@@ -8783,7 +8937,7 @@
       sendBtn.disabled = true;
       playSendSound();
       const sentReply = replyTarget;
-      const optimisticRow = (!photo && message) ? addRow("me", () => bubbleEl(message, null, sentReply)) : null;
+      const optimisticRow = (!photo && !voice && message) ? addRow("me", () => bubbleEl(message, null, sentReply)) : null;
       setReplyTarget(null);
       if (optimisticRow) scrollChat();
       composerInput.value = "";
@@ -8802,6 +8956,7 @@
           meta: await visitorMeta()
         };
         if (photo) payload.photo = photo;
+        if (voice) { payload.audio = voice.dataUrl; payload.audioDur = voice.dur; }
         if (sentReply) payload.replyTo = sentReply;
         const response = await fetch(API_BASE + "/api/send", {
           method: "POST",
@@ -8815,7 +8970,8 @@
         if (optimisticRow) optimisticRow.remove();
         const serverId = result.id !== undefined && result.id !== null ? result.id : result.messageId;
         if (serverId !== undefined && serverId !== null) {
-          if (photo) addOwnPhotoBubble(photo, result.fileId || null, message, serverId, false);
+          if (voice) addOwnVoiceBubble(voice.blobUrl, serverId, false);
+          else if (photo) addOwnPhotoBubble(photo, result.fileId || null, message, serverId, false);
           else addOwnBubble(message, serverId, false, sentReply);
         }
         syncThread();
@@ -8852,6 +9008,116 @@
         window.alert("Couldn't clear the chat — try again.");
       }
     });
+    /* Voice recording — tap mic, iOS-style recording bar (pulsing
+       dot, live waveform, timer), Cancel or send. Max 2 minutes.
+       Slide left on the bar to cancel, like iMessage. */
+    const micBtn = document.getElementById("micBtn");
+    const recBar = document.getElementById("recBar");
+    const recTime = document.getElementById("recTime");
+    const recWave = document.getElementById("recWave");
+    const recBars = [];
+    for (let i = 0; i < 28; i++) { const b = document.createElement("i"); recWave.appendChild(b); recBars.push(b); }
+    let rec = null;
+    function stopRecTracks(r) {
+      const x = r || rec;
+      if (x && x.stream) x.stream.getTracks().forEach((t) => t.stop());
+      if (x && x.raf) cancelAnimationFrame(x.raf);
+      if (x && x.timer) window.clearInterval(x.timer);
+    }
+    function endRecording(sendIt) {
+      if (!rec) return;
+      const r = rec; rec = null;
+      r.sendIt = sendIt;
+      playRecBlip(false);
+      try { r.mr.stop(); } catch (e) { stopRecTracks(r); composerForm.classList.remove("recording"); }
+    }
+    micBtn.addEventListener("click", async () => {
+      if (rec || sending) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        addBubble("them", "Voice messages aren't supported in this browser.", "error-bubble");
+        return;
+      }
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        addBubble("them", "Microphone access was denied — allow it in your browser settings to send a voice message.", "error-bubble");
+        return;
+      }
+      const mimes = ["audio/ogg;codecs=opus", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", ""];
+      const mime = mimes.find((m) => !m || MediaRecorder.isTypeSupported(m)) || "";
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+      const chunks = [];
+      const startedAt = performance.now();
+      rec = { mr, stream, chunks, startedAt, sendIt: false, raf: 0, timer: 0 };
+      mr.__recRef = rec;
+      mr.addEventListener("dataavailable", (e) => { if (e.data && e.data.size) chunks.push(e.data); });
+      mr.addEventListener("stop", () => {
+        const dur = Math.max(1, Math.round((performance.now() - startedAt) / 1000));
+        stopRecTracks(mr.__recRef);
+        composerForm.classList.remove("recording");
+        if (!mr.__sendIt || !chunks.length) return;
+        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+        const blobUrl = URL.createObjectURL(blob);
+        const reader = new FileReader();
+        reader.onload = () => doSend({ dataUrl: String(reader.result || ""), dur, blobUrl });
+        reader.readAsDataURL(blob);
+      });
+      // waveform via analyser
+      try {
+        const ctx = ensureAudio();
+        const srcNode = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser(); analyser.fftSize = 256;
+        srcNode.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const levels = new Array(recBars.length).fill(0);
+        const tick = () => {
+          if (!rec) return;
+          analyser.getByteTimeDomainData(data);
+          let peak = 0;
+          for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128) / 128);
+          levels.push(Math.min(1, peak * 1.6)); levels.shift();
+          recBars.forEach((b, i) => { b.style.height = (4 + levels[i] * 28) + "px"; });
+          rec.raf = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (e) { /* waveform is decoration; recording continues */ }
+      rec.timer = window.setInterval(() => {
+        const sec = Math.floor((performance.now() - startedAt) / 1000);
+        recTime.textContent = fmtVoiceDur(sec);
+        if (sec >= 120) { mr.__sendIt = true; endRecording(true); }
+      }, 250);
+      recTime.textContent = "0:00";
+      composerForm.classList.add("recording");
+      playRecBlip(true);
+      mr.start(250);
+    });
+    document.getElementById("recCancel").addEventListener("click", () => {
+      if (rec) rec.mr.__sendIt = false;
+      endRecording(false);
+    });
+    document.getElementById("recSend").addEventListener("click", () => {
+      if (rec) rec.mr.__sendIt = true;
+      endRecording(true);
+    });
+    /* Slide-to-cancel: drag the recording bar left. */
+    let recDragX = null;
+    recBar.addEventListener("pointerdown", (e) => { recDragX = e.clientX; });
+    recBar.addEventListener("pointermove", (e) => {
+      if (recDragX === null || !rec) return;
+      const dx = e.clientX - recDragX;
+      if (dx < 0) recBar.style.transform = "translateX(" + Math.max(-90, dx) + "px)";
+      if (dx < -80) {
+        recDragX = null;
+        recBar.style.transform = "";
+        if (rec) rec.mr.__sendIt = false;
+        endRecording(false);
+      }
+    });
+    ["pointerup", "pointercancel"].forEach((t) => recBar.addEventListener(t, () => {
+      recDragX = null; recBar.style.transform = "";
+    }));
+
     composerForm.addEventListener("submit", (event) => {
       event.preventDefault();
       doSend();
