@@ -44,24 +44,21 @@
     html.mx-off #mxOffline{display:grid!important;place-items:center;min-height:100vh;background:#0F1F17;color:#C7CBB8;font-family:system-ui,sans-serif;text-align:center}
     #mxOffline h1{font-size:20px;font-weight:600;margin:0 0 8px}
     #mxOffline p{margin:0;opacity:.7;font-size:14px}
-    #mxOwnerBadge{position:fixed;inset-inline:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99999;margin-inline:auto;width:max-content;max-width:90vw;padding:8px 16px;border-radius:999px;background:rgba(15,31,23,.88);color:#C7CBB8;border:1px solid rgba(199,203,184,.35);font:600 13px system-ui,sans-serif;backdrop-filter:blur(8px)}
   </style>
   <script>
     /* Site on/off gate. Flag lives in site_config.site_off; the panel
-       toggles it. Owner browser (panel login session, same origin)
-       always sees the site, with a badge when it is off for everyone
-       else. Any fetch failure/timeout fails OPEN: a backend hiccup
-       must never take the site down by itself. */
+       toggles it. When off, EVERYONE sees the offline screen — no
+       owner bypass, no badge (Manny's order 2026-12-17). Any fetch
+       failure/timeout fails OPEN: a backend hiccup must never take
+       the site down by itself. */
     (function () {
-      var owner = false;
-      try { owner = Boolean(window.localStorage.getItem("mannyPersonalControlSession")); } catch (e) {}
       document.documentElement.classList.add("mx-checking");
       var done = false;
       function finish(off) {
         if (done) return; done = true;
         window.__mxSiteOff = Boolean(off);
         document.documentElement.classList.remove("mx-checking");
-        if (off && !owner) {
+        if (off) {
           document.documentElement.classList.add("mx-off");
           var show = function () {
             if (!document.getElementById("mxOffline")) {
@@ -72,16 +69,8 @@
             }
           };
           if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
-        } else if (off && owner) {
-          var badge = function () {
-            var b = document.createElement("div");
-            b.id = "mxOwnerBadge"; b.dir = "rtl";
-            b.textContent = "سایت خاموشه — فقط تو می‌بینی";
-            document.body.appendChild(b);
-          };
-          if (document.body) badge(); else document.addEventListener("DOMContentLoaded", badge);
         }
-        if (window.__mxGateResolve) window.__mxGateResolve(Boolean(off) && !owner);
+        if (window.__mxGateResolve) window.__mxGateResolve(Boolean(off));
       }
       window.__mxGate = new Promise(function (res) { window.__mxGateResolve = res; });
       var timer = setTimeout(function () { finish(false); }, 2500);
