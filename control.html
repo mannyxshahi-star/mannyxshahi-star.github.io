@@ -46,6 +46,15 @@
   .ip-badge.res{background:linear-gradient(120deg,#059669,#0d9488)}
   .ip-badge.mob{background:linear-gradient(120deg,#0d9488,#1c39bb)}
   .ip-tools{display:flex;gap:8px;margin-top:12px}.ip-tools .field{min-width:0;flex:1}
+  .site-toggle{display:flex;align-items:center;gap:12px}
+  .site-toggle .grow{flex:1;min-width:0}
+  .site-toggle h2{margin:0;font-size:16px}
+  .switch{flex-shrink:0;width:64px;height:36px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt);position:relative;cursor:pointer;transition:background .25s;padding:0}
+  .switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .25s}
+  .switch[aria-checked="true"]{background:linear-gradient(120deg,#059669,#0d9488)}
+  .switch[aria-checked="false"]{background:linear-gradient(120deg,#e11d48,#7c3aed)}
+  .switch[aria-checked="true"]::after{transform:translateX(-28px)}
+  .switch:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -60,6 +69,17 @@
       <button id="refreshBtn" class="btn-primary" type="button" aria-label="به‌روزرسانی آمار">↻ به‌روزرسانی</button>
     </div>
   </div>
+
+
+  <section id="siteToggleCard" class="glass section" style="margin-top:12px" aria-label="خاموش و روشن کردن سایت">
+    <div class="site-toggle">
+      <div class="grow">
+        <h2>سایت <span id="siteStateLabel">…</span></h2>
+        <p id="siteToggleMsg" class="small muted" style="margin:4px 0 0">در حال خوندن وضعیت سایت…</p>
+      </div>
+      <button id="siteSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-label="روشن یا خاموش کردن سایت" disabled></button>
+    </div>
+  </section>
 
   <div id="appBanner" class="glass section hidden" style="margin-top:12px" aria-label="نصب اپ و نوتیف"></div>
 
@@ -107,7 +127,7 @@ const BAR=["linear-gradient(to left,#2dd4bf,#1c39bb)","linear-gradient(to left,#
 const isOwner=()=>Boolean(session?.access_token);
 function saveSession(s){session=s;if(s)localStorage.setItem(SESSION_KEY,JSON.stringify(s));else localStorage.removeItem(SESSION_KEY);renderAuth()}
 function loadSession(){try{session=JSON.parse(localStorage.getItem(SESSION_KEY)||"null")}catch{session=null}renderAuth()}
-function renderAuth(){$("authBtn").textContent=isOwner()?"خروج":"ورود";$("loginBox").classList.toggle("hidden",isOwner())}
+function renderAuth(){$("authBtn").textContent=isOwner()?"خروج":"ورود";$("loginBox").classList.toggle("hidden",isOwner());if(typeof loadSiteToggle==="function")loadSiteToggle()}
 async function api(path,opts={}){const headers={"Content-Type":"application/json",...(opts.headers||{})};if(session?.access_token)headers.Authorization="Bearer "+session.access_token;const url=(path.startsWith("/api/admin")||path==="/api/config")?CONTROL_BASE+path.slice(4):API_BASE+path;const res=await fetch(url,{...opts,headers});const data=await res.json().catch(()=>({ok:false,error:"bad_response"}));if(!res.ok||data.ok===false)throw new Error(data.error||("http_"+res.status));return data}
 async function refreshSession(){if(!session?.refresh_token)return false;try{saveSession(await api("/api/admin/refresh",{method:"POST",body:JSON.stringify({refresh_token:session.refresh_token})}));return true}catch{saveSession(null);return false}}
 async function adminApi(path,opts={}){try{return await api(path,opts)}catch(e){if(String(e.message).includes("not_admin")&&await refreshSession())return api(path,opts);throw e}}
@@ -341,7 +361,40 @@ async function toggleRecord(){
 }
 renderAppBanner();
 
-loadSession();loadAll();syncPushState();
+
+/* Site on/off switch («خاموش/روشن»): state from /api/admin/site-toggle
+   (owner-only; public status is /api/site-status). One tap toggles;
+   turning OFF asks once, turning back ON is instant. */
+let siteOff=null, siteToggleBusy=false;
+function renderSiteToggle(at){
+  const sw=$("siteSwitch"), label=$("siteStateLabel"), msg=$("siteToggleMsg");
+  if(!sw)return;
+  if(siteOff===null){label.textContent="…";msg.textContent=isOwner()?"در حال خوندن وضعیت سایت…":"برای خاموش/روشن کردن سایت اول وارد شو.";sw.disabled=true;return}
+  sw.setAttribute("aria-checked",String(!siteOff));
+  sw.disabled=!isOwner()||siteToggleBusy;
+  label.textContent=siteOff?"خاموشه 🔴":"روشنه 🟢";
+  msg.textContent=siteOff
+    ?"بازدیدکننده‌ها صفحه «موقتاً خاموشه» رو می‌بینن؛ خودت با همین مرورگر سایت رو می‌بینی."+(at?" آخرین تغییر: "+fmtTime(at):"")
+    :"سایت برای همه بازه."+(at?" آخرین تغییر: "+fmtTime(at):"");
+}
+async function loadSiteToggle(){
+  if(!isOwner()){siteOff=null;renderSiteToggle();return}
+  try{const d=await panelAdminApi("/api/admin/site-toggle");siteOff=d.off===true;renderSiteToggle(d.at)}
+  catch(e){$("siteToggleMsg").textContent="وضعیت سایت خونده نشد؛ اتصال رو بررسی کن.";$("siteSwitch").disabled=true}
+}
+async function toggleSite(){
+  if(siteOff===null||siteToggleBusy||!isOwner())return;
+  const nextOff=!siteOff;
+  if(nextOff&&!confirm("سایت خاموش بشه؟ بازدیدکننده‌ها دیگه سایت رو نمی‌بینن تا دوباره روشنش کنی."))return;
+  siteToggleBusy=true;renderSiteToggle();
+  try{
+    const d=await panelAdminApi("/api/admin/site-toggle",{method:"POST",body:JSON.stringify({off:nextOff})});
+    siteOff=d.off===true;siteToggleBusy=false;renderSiteToggle(d.at);
+  }catch(e){siteToggleBusy=false;renderSiteToggle();$("siteToggleMsg").textContent="تغییر وضعیت نشد؛ اتصال رو بررسی کن و دوباره بزن."}
+}
+$("siteSwitch").addEventListener("click",toggleSite);
+
+loadSession();loadAll();syncPushState();loadSiteToggle();
 </script>
 </body>
 </html>
