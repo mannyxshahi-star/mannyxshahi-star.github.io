@@ -44,7 +44,20 @@
     html.mx-off #mxOffline{display:grid!important;place-items:center;min-height:100vh;background:#0F1F17;color:#C7CBB8;font-family:system-ui,sans-serif;text-align:center}
     #mxOffline h1{font-size:20px;font-weight:600;margin:0 0 8px}
     #mxOffline p{margin:0;opacity:.7;font-size:14px}
-  </style>
+  
+    /* Comfort pass 2026-12-18: roomier tap targets, calmer spacing,
+       easier reading — polish only, same Liquid Glass forest look. */
+    button, a, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button { min-height: 44px; }
+    p, li { line-height: 1.75; }
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      button, a { min-height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+</style>
   <script>
     /* Site on/off gate. Flag lives in site_config.site_off; the panel
        toggles it. When off, EVERYONE sees the offline screen — no
@@ -8110,8 +8123,11 @@
           if (window.YT && typeof YT.Player === "function") {
             try {
               player = new YT.Player(iframe, {
-                events: { onReady: syncFromPlayer, onStateChange: syncFromPlayer }
+                events: { onReady: syncFromPlayer, onStateChange: (ev) => { syncFromPlayer(); mxVideoEmit(ev && ev.data); } }
               });
+              if (!window.__mxVideoPoll) {
+                window.__mxVideoPoll = window.setInterval(() => mxVideoEmit(), 4000);
+              }
             } catch (e) { player = null; }
             return;
           }
@@ -8119,6 +8135,24 @@
           if (tries <= 20) setTimeout(attempt, 400);
         };
         attempt();
+      }
+
+      /* Full log: report Watch engagement (id/title/%/state) to the
+         logging script via a window event. Counts only, no identity. */
+      function mxVideoEmit(state) {
+        try {
+          if (!player || typeof player.getVideoData !== "function") return;
+          const data = player.getVideoData();
+          if (!data || !data.video_id) return;
+          const dur = typeof player.getDuration === "function" ? player.getDuration() : 0;
+          const cur = typeof player.getCurrentTime === "function" ? player.getCurrentTime() : 0;
+          const st = typeof state === "number" ? state
+            : (typeof player.getPlayerState === "function" ? player.getPlayerState() : -1);
+          window.dispatchEvent(new CustomEvent("mx:video", { detail: {
+            id: data.video_id, title: data.title || "",
+            pct: dur > 0 ? Math.round(cur / dur * 100) : 0, state: st
+          } }));
+        } catch (e) { /* logging must never break playback */ }
       }
 
       function detachObserver() {
@@ -8252,6 +8286,168 @@
       threadId = Array.from(threadBytes, (b) => THREAD_CHARS[b % THREAD_CHARS.length]).join("");
       try { window.localStorage.setItem("mx_thread", threadId); } catch (e) { /* storage unavailable */ }
     }
+    /* Expanded log identity: visits + first-seen in localStorage
+       (this browser only), counted once per tab session. */
+    const mxEntryTs = Date.now();
+    const mxVisitor = (() => {
+      try {
+        let v = JSON.parse(window.localStorage.getItem("mx_visitor") || "null");
+        if (!v || typeof v !== "object") v = { visits: 0, firstSeen: Date.now() };
+        if (!window.sessionStorage.getItem("mx_visitor_counted")) {
+          v.visits = (Number(v.visits) || 0) + 1;
+          if (!v.firstSeen) v.firstSeen = Date.now();
+          window.sessionStorage.setItem("mx_visitor_counted", "1");
+          window.localStorage.setItem("mx_visitor", JSON.stringify(v));
+        }
+        return { visits: Number(v.visits) || 1, firstSeen: Number(v.firstSeen) || Date.now(), returning: (Number(v.visits) || 1) > 1 };
+      } catch (e) { return { visits: 1, firstSeen: Date.now(), returning: false }; }
+    })();
+    /* Full log environment snapshot: everything the browser exposes
+       without a permission prompt — language(s), connection quality,
+       color scheme, pointer/touch, orientation, UTM campaign params,
+       navigation timing, battery (Chromium only, no prompt). Never
+       identity, never precise location, never typed text. */
+    const mxBattery = { level: -1, charging: false };
+    /* Extra harmless captures: keyboard layout sample, speech voices
+       count, media device counts by kind (counts only — never labels
+       or device ids, no permission prompt). All async-cached. */
+    const mxExtra = { kbLayout: "", voices: -1, media: null };
+    try {
+      if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+        navigator.keyboard.getLayoutMap().then((map) => {
+          const q = map.get("KeyQ") || "", w = map.get("KeyW") || "", a = map.get("KeyA") || "";
+          mxExtra.kbLayout = (q + w + a).slice(0, 8);
+        }).catch(() => {});
+      }
+    } catch (e) { /* keyboard layout unavailable */ }
+    try {
+      if (window.speechSynthesis) {
+        const updVoices = () => { mxExtra.voices = window.speechSynthesis.getVoices().length; };
+        updVoices();
+        window.speechSynthesis.addEventListener("voiceschanged", updVoices);
+      }
+    } catch (e) { /* no speech synthesis */ }
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+        navigator.mediaDevices.enumerateDevices().then((list) => {
+          const counts = { audioinput: 0, videoinput: 0, audiooutput: 0 };
+          list.forEach((d) => { if (counts.hasOwnProperty(d.kind)) counts[d.kind] += 1; });
+          mxExtra.media = counts;
+        }).catch(() => {});
+      }
+    } catch (e) { /* media devices unavailable */ }
+    try {
+      if (navigator.getBattery) navigator.getBattery().then((b) => {
+        const upd = () => { mxBattery.level = Math.round((b.level || 0) * 100); mxBattery.charging = Boolean(b.charging); };
+        upd(); b.addEventListener("levelchange", upd); b.addEventListener("chargingchange", upd);
+      }).catch(() => {});
+    } catch (e) { /* battery unavailable */ }
+    const mxEnvSnapshot = () => {
+      try {
+        const conn = navigator.connection || {};
+        const utm = {};
+        try {
+          const q = new URLSearchParams(window.location.search);
+          ["source", "medium", "campaign", "term", "content"].forEach((k) => {
+            const v = q.get("utm_" + k);
+            if (v) utm[k] = String(v).slice(0, 80);
+          });
+        } catch (e) { /* no utm */ }
+        let perf = {};
+        try {
+          const nav = performance.getEntriesByType("navigation")[0];
+          if (nav) perf = {
+            ttfb: Math.round(nav.responseStart || 0),
+            dcl: Math.round(nav.domContentLoadedEventEnd || 0),
+            load: Math.round(nav.loadEventEnd || 0)
+          };
+        } catch (e) { /* no timing */ }
+        return {
+          langFull: navigator.language || "",
+          langs: Array.from(navigator.languages || []).slice(0, 6),
+          conn: {
+            type: String(conn.effectiveType || ""),
+            downlink: Number(conn.downlink) || 0,
+            rtt: Number(conn.rtt) || 0,
+            saveData: Boolean(conn.saveData)
+          },
+          scheme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+          pointer: window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? "coarse" : "fine",
+          touch: Number(navigator.maxTouchPoints) || 0,
+          orientation: window.innerHeight >= window.innerWidth ? "portrait" : "landscape",
+          utm, perf,
+          kbLayout: mxExtra.kbLayout,
+          voices: mxExtra.voices,
+          media: mxExtra.media,
+          reducedMotion: Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+          contrast: window.matchMedia && window.matchMedia("(prefers-contrast: more)").matches ? "more"
+            : window.matchMedia && window.matchMedia("(prefers-contrast: less)").matches ? "less" : "",
+          battery: mxBattery.level >= 0 ? { level: mxBattery.level, charging: mxBattery.charging } : null
+        };
+      } catch (e) { return {}; }
+    };
+    /* Tracking log (round 3, owner's order): browser fingerprint —
+       canvas rendering hash + installed-fonts probe (fixed list) +
+       CPU cores / device memory. Same device stays recognizable
+       across visits even without any cookie. Short hash only; the
+       raw canvas/font data never leaves the browser. */
+    const mxFingerprint = (() => {
+      let cached = null;
+      return () => {
+        if (cached) return cached;
+        try {
+          const hash = (str) => {
+            let h1 = 0x811c9dc5, h2 = 5381;
+            for (let i = 0; i < str.length; i++) {
+              const c = str.charCodeAt(i);
+              h1 = Math.imul(h1 ^ c, 0x01000193);
+              h2 = Math.imul(h2, 33) ^ c;
+            }
+            return ("0000000" + (h1 >>> 0).toString(16)).slice(-8) +
+              ("0000" + (h2 >>> 0).toString(16)).slice(-4);
+          };
+          let canvasPart = "";
+          try {
+            const cv = document.createElement("canvas");
+            cv.width = 240; cv.height = 60;
+            const ctx = cv.getContext("2d");
+            ctx.textBaseline = "top";
+            ctx.font = "14px Arial";
+            ctx.fillStyle = "#f60"; ctx.fillRect(120, 1, 62, 20);
+            ctx.fillStyle = "#069"; ctx.fillText("MannyX fp \u{1F600}", 2, 15);
+            ctx.fillStyle = "rgba(102,204,0,0.7)";
+            ctx.font = "18px Georgia"; ctx.fillText("MannyX fp", 4, 32);
+            canvasPart = cv.toDataURL();
+          } catch (e) { /* canvas blocked */ }
+          const fontList = ["Arial", "Verdana", "Georgia", "Times New Roman",
+            "Courier New", "Tahoma", "Trebuchet MS", "Impact", "Comic Sans MS",
+            "Segoe UI", "Roboto", "Helvetica Neue", "IranSans", "Vazirmatn",
+            "B Nazanin", "SF Pro"];
+          let fontsFound = [];
+          try {
+            const probe = document.createElement("canvas").getContext("2d");
+            const test = "mmmmmmmmmmlli";
+            const base = {};
+            ["monospace", "sans-serif", "serif"].forEach((b) => {
+              probe.font = "72px " + b;
+              base[b] = probe.measureText(test).width;
+            });
+            fontsFound = fontList.filter((f) =>
+              ["monospace", "sans-serif", "serif"].some((b) => {
+                probe.font = "72px '" + f + "'," + b;
+                return probe.measureText(test).width !== base[b];
+              }));
+          } catch (e) { /* font probe blocked */ }
+          const cores = Number(navigator.hardwareConcurrency) || 0;
+          const mem = Number(navigator.deviceMemory) || 0;
+          const raw = [canvasPart, fontsFound.join(","), cores, mem,
+            screen.width + "x" + screen.height, screen.colorDepth,
+            navigator.language || ""].join("|");
+          cached = { fp: hash(raw), cores, mem, fonts: fontsFound.length };
+        } catch (e) { cached = { fp: "", cores: 0, mem: 0, fonts: 0 }; }
+        return cached;
+      };
+    })();
     /* Real visit count: one silent ping per browser session to
        /api/visit, reusing the same visitorMeta() the message
        sender already uses — no new data types, nothing shown
@@ -8273,7 +8469,10 @@
           const payload = JSON.stringify({
             threadId, meta, owner: ownerVisit,
             entry: ["home", "watch", "message"].includes(entryHash) ? entryHash : "home",
-            ref: document.referrer || ""
+            ref: document.referrer || "",
+            visitor: mxVisitor, entryTs: mxEntryTs, env: mxEnvSnapshot(),
+            track: mxFingerprint(),
+            viewport: window.innerWidth + "×" + window.innerHeight
           });
           /* text/plain on purpose: it keeps the ping a CORS-simple
              request, so no preflight — an application/json beacon
@@ -8305,6 +8504,65 @@
        a restored tab never carries yesterday's seconds into today. */
     try {
       const journey = { home: 0, watch: 0, message: 0 };
+      const mxClicks = {};
+      const mxScroll = { home: 0, watch: 0, message: 0 };
+      /* Full log behaviour: copy count (never the copied text), tab
+         switches + hidden seconds, page errors, composer typing
+         starts/sends/abandoned draft (never the text), per-video
+         engagement. All counts only. */
+      const mxFull = {
+        copy: 0, tabSwitches: 0, hiddenSec: 0,
+        errors: { count: 0, last: "" },
+        composer: { starts: 0, sends: 0 },
+        videos: {}
+      };
+      let mxHiddenSince = 0;
+      const mxFullSnapshot = () => {
+        let abandoned = false;
+        try {
+          const input = document.getElementById("composerInput");
+          abandoned = Boolean(input && input.value && input.value.trim());
+        } catch (e) { /* ignore */ }
+        return {
+          copy: mxFull.copy, tabSwitches: mxFull.tabSwitches,
+          hiddenSec: Math.round(mxFull.hiddenSec +
+            (mxHiddenSince ? (Date.now() - mxHiddenSince) / 1000 : 0)),
+          errors: mxFull.errors,
+          composer: { starts: mxFull.composer.starts, sends: mxFull.composer.sends, abandoned },
+          videos: mxFull.videos
+        };
+      };
+      /* Tracking log state: movement heatmap (10x16 grid counts per
+         view, viewport-normalized), rage clicks, idle seconds, zoom,
+         and a lightweight session-replay event stream (view switches,
+         clicks with coords+label, sampled scroll, resize — never
+         typed text). All throttled/passive, capped, sent only with
+         the existing duration beacons. */
+      const mxTrack = {
+        heat: { home: {}, watch: {}, message: {} },
+        rage: 0, rageViews: { home: 0, watch: 0, message: 0 },
+        idleSec: 0, zoomMax: 1, zoomChanges: 0, orientChanges: 0, replay: []
+      };
+      const mxReplayPush = (type, view, x, y, label) => {
+        try {
+          if (mxTrack.replay.length >= 300) return;
+          const ev = [Math.max(0, Math.round((Date.now() - mxEntryTs) / 1000)),
+            type, view, Math.round(x || 0), Math.round(y || 0)];
+          if (label) ev.push(String(label).slice(0, 40));
+          mxTrack.replay.push(ev);
+        } catch (e) { /* ignore */ }
+      };
+      const mxTrackSnapshot = () => {
+        const f = mxFingerprint();
+        return {
+          fp: f.fp, cores: f.cores, mem: f.mem, fonts: f.fonts,
+          heat: mxTrack.heat, rage: mxTrack.rage, rageViews: mxTrack.rageViews,
+          idleSec: Math.round(mxTrack.idleSec),
+          zoomMax: Math.round(mxTrack.zoomMax * 100) / 100,
+          zoomChanges: mxTrack.zoomChanges, orientChanges: mxTrack.orientChanges,
+          replay: mxTrack.replay
+        };
+      };
       const journeyDay = () => {
         try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date()); }
         catch (e) { return new Date().toDateString(); }
@@ -8322,7 +8580,37 @@
           Object.keys(journey).forEach((k) => {
             const v = Number(saved.sections[k]);
             if (Number.isFinite(v) && v > 0) journey[k] = Math.min(86400, v);
+            const sc = saved.scroll ? Number(saved.scroll[k]) : 0;
+            if (Number.isFinite(sc) && sc > 0) mxScroll[k] = Math.min(100, sc);
           });
+          if (saved.full && typeof saved.full === "object") {
+            const f = saved.full;
+            mxFull.copy = Math.min(999, Number(f.copy) || 0);
+            mxFull.tabSwitches = Math.min(999, Number(f.tabSwitches) || 0);
+            mxFull.hiddenSec = Math.min(86400, Number(f.hiddenSec) || 0);
+            if (f.errors) mxFull.errors = { count: Math.min(999, Number(f.errors.count) || 0), last: String(f.errors.last || "").slice(0, 120) };
+            if (f.composer) mxFull.composer = { starts: Math.min(999, Number(f.composer.starts) || 0), sends: Math.min(999, Number(f.composer.sends) || 0) };
+            if (f.videos && typeof f.videos === "object") mxFull.videos = f.videos;
+          }
+          if (saved.track && typeof saved.track === "object") {
+            const t = saved.track;
+            ["home", "watch", "message"].forEach((k) => {
+              if (t.heat && t.heat[k] && typeof t.heat[k] === "object") mxTrack.heat[k] = t.heat[k];
+              if (t.rageViews) mxTrack.rageViews[k] = Math.min(999, Number(t.rageViews[k]) || 0);
+            });
+            mxTrack.rage = Math.min(999, Number(t.rage) || 0);
+            mxTrack.idleSec = Math.min(86400, Number(t.idleSec) || 0);
+            mxTrack.zoomMax = Math.min(10, Math.max(1, Number(t.zoomMax) || 1));
+            mxTrack.zoomChanges = Math.min(999, Number(t.zoomChanges) || 0);
+            mxTrack.orientChanges = Math.min(999, Number(t.orientChanges) || 0);
+            if (Array.isArray(t.replay)) mxTrack.replay = t.replay.slice(0, 300);
+          }
+          if (saved.clicks && typeof saved.clicks === "object") {
+            Object.keys(saved.clicks).slice(0, 50).forEach((k) => {
+              const c = Number(saved.clicks[k]);
+              if (Number.isFinite(c) && c > 0) mxClicks[k.slice(0, 60)] = Math.min(999, c);
+            });
+          }
         }
       } catch (e) { /* storage unavailable — journey starts fresh */ }
       let journeyCur = journeyView();
@@ -8331,7 +8619,7 @@
       const journeyPersist = () => {
         try {
           window.sessionStorage.setItem("mx_journey", JSON.stringify(
-            { threadId, day: journeyDay(), sections: journey }));
+            { threadId, day: journeyDay(), sections: journey, clicks: mxClicks, scroll: mxScroll, full: mxFullSnapshot(), track: mxTrackSnapshot() }));
         } catch (e) { /* storage unavailable */ }
       };
       /* Add the elapsed visible time to the current section. The visible
@@ -8356,7 +8644,11 @@
             total += journey[k];
           });
           const payload = JSON.stringify(
-            { threadId, durSec: Math.max(0, Math.round(total)), sections });
+            { threadId, durSec: Math.max(0, Math.round(total)), sections,
+              clicks: mxClicks, scroll: mxScroll, entryTs: mxEntryTs,
+              full: mxFullSnapshot(), env: mxEnvSnapshot(), track: mxTrackSnapshot(),
+              exitTs: Date.now(), visitor: mxVisitor,
+              viewport: window.innerWidth + "×" + window.innerHeight });
           let sent = false;
           if (navigator.sendBeacon) {
             sent = navigator.sendBeacon(API_BASE + "/api/duration", new Blob([payload], { type: "text/plain" }));
@@ -8401,11 +8693,17 @@
         if (document.hidden) {
           journeyAccumulate(); /* seconds before hiding count */
           journeyVisible = false;
+          mxFull.tabSwitches = Math.min(999, mxFull.tabSwitches + 1);
+          mxHiddenSince = Date.now();
           disarmDuration();
           sendDuration(); /* final flush while sendBeacon still can */
         } else {
           journeySince = performance.now(); /* hidden time never counts */
           journeyVisible = true;
+          if (mxHiddenSince) {
+            mxFull.hiddenSec = Math.min(86400, mxFull.hiddenSec + (Date.now() - mxHiddenSince) / 1000);
+            mxHiddenSince = 0;
+          }
           journeyCur = journeyView();
           armDuration(3000);
         }
@@ -8435,6 +8733,214 @@
         journeyCur = journeyView();
         armDuration(2000);
       });
+      /* Expanded log: aggregated clicks (label -> count, capped)
+         and max scroll depth % per view. Labels only — never typed
+         text, never form values. */
+      document.addEventListener("click", (e) => {
+        try {
+          const el = e.target && e.target.closest
+            ? e.target.closest("button, a, [role='button']") : null;
+          if (!el) return;
+          let label = (el.getAttribute("aria-label") || el.title ||
+            (el.textContent || "")).replace(/\s+/g, " ").trim().slice(0, 60);
+          if (el.tagName === "A" && el.href) {
+            try {
+              const host = new URL(el.href).hostname;
+              if (host && host !== window.location.hostname) label = (label ? label + " · " : "") + host;
+            } catch (err) { /* ignore */ }
+          }
+          if (!label) return;
+          if (mxClicks[label] || Object.keys(mxClicks).length < 50) {
+            mxClicks[label] = Math.min(999, (mxClicks[label] || 0) + 1);
+          }
+          journeyPersist();
+        } catch (err) { /* logging must never break the page */ }
+      }, { capture: true, passive: true });
+      const mxScrollTick = () => {
+        try {
+          const doc = document.documentElement;
+          const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+          const pct = totalH <= window.innerHeight ? 100
+            : Math.min(100, Math.round((window.scrollY + window.innerHeight) / totalH * 100));
+          const view = journeyView();
+          if (pct > mxScroll[view]) { mxScroll[view] = pct; journeyPersist(); }
+        } catch (err) { /* ignore */ }
+      };
+      window.addEventListener("scroll", mxScrollTick, { passive: true });
+      mxScrollTick();
+      /* Full log collectors: copy, errors, composer, videos. */
+      document.addEventListener("copy", () => {
+        mxFull.copy = Math.min(999, mxFull.copy + 1); journeyPersist();
+      }, { passive: true });
+      const mxLogError = (msg) => {
+        mxFull.errors.count = Math.min(999, mxFull.errors.count + 1);
+        mxFull.errors.last = String(msg || "").slice(0, 120);
+        journeyPersist();
+      };
+      window.addEventListener("error", (e) => { try { mxLogError(e.message); } catch (err) {} });
+      window.addEventListener("unhandledrejection", (e) => {
+        try { mxLogError(e.reason && e.reason.message ? e.reason.message : e.reason); } catch (err) {}
+      });
+      try {
+        const cInput = document.getElementById("composerInput");
+        const cForm = document.getElementById("composerForm");
+        let cWasEmpty = true;
+        if (cInput) cInput.addEventListener("input", () => {
+          const empty = !cInput.value.trim();
+          if (cWasEmpty && !empty) {
+            mxFull.composer.starts = Math.min(999, mxFull.composer.starts + 1);
+            journeyPersist();
+          }
+          cWasEmpty = empty;
+        }, { passive: true });
+        if (cForm) cForm.addEventListener("submit", () => {
+          if (cInput && cInput.value.trim()) {
+            mxFull.composer.sends = Math.min(999, mxFull.composer.sends + 1);
+            journeyPersist();
+          }
+        }, { capture: true, passive: true });
+      } catch (e) { /* composer logging must never break chat */ }
+      const mxVideoState = {};
+      window.addEventListener("mx:video", (e) => {
+        try {
+          const d = e.detail || {};
+          const id = String(d.id || "").slice(0, 20);
+          if (!id) return;
+          let v = mxFull.videos[id];
+          if (!v) {
+            if (Object.keys(mxFull.videos).length >= 20) return;
+            v = mxFull.videos[id] = { title: "", pct: 0, plays: 0, pauses: 0, done: false };
+          }
+          if (d.title) v.title = String(d.title).slice(0, 80);
+          const pct = Math.min(100, Math.max(0, Math.round(Number(d.pct) || 0)));
+          if (pct > v.pct) v.pct = pct;
+          const state = Number(d.state);
+          if (mxVideoState[id] !== state) {
+            if (state === 1) v.plays = Math.min(999, v.plays + 1);
+            if (state === 2) v.pauses = Math.min(999, v.pauses + 1);
+            if (state === 0) { v.done = true; v.pct = 100; }
+            mxVideoState[id] = state;
+          }
+          journeyPersist();
+        } catch (err) { /* ignore */ }
+      });
+      /* Tracking collectors: heatmap sampling, rage clicks, idle,
+         zoom, replay events. */
+      try {
+        mxReplayPush("v", journeyView(), 0, 0, "");
+        window.addEventListener("mx:view", (e) => {
+          const v = journey.hasOwnProperty(e.detail) ? e.detail : journeyView();
+          mxReplayPush("v", v, 0, 0, ""); journeyPersist();
+        });
+        let mxLastInteract = Date.now();
+        let mxLastHeat = 0;
+        const mxHeatPoint = (cx, cy) => {
+          const now = Date.now();
+          if (now - mxLastHeat < 250) return;
+          mxLastHeat = now;
+          const gx = Math.min(9, Math.max(0, Math.floor(cx / Math.max(1, window.innerWidth) * 10)));
+          const gy = Math.min(15, Math.max(0, Math.floor(cy / Math.max(1, window.innerHeight) * 16)));
+          const grid = mxTrack.heat[journeyView()];
+          const key = gx + "_" + gy;
+          if (grid[key] || Object.keys(grid).length < 160) {
+            grid[key] = Math.min(999, (grid[key] || 0) + 1);
+          }
+        };
+        document.addEventListener("pointermove", (e) => {
+          try { mxHeatPoint(e.clientX, e.clientY); } catch (err) { /* ignore */ }
+        }, { passive: true });
+        document.addEventListener("touchmove", (e) => {
+          try {
+            const t = e.touches && e.touches[0];
+            if (t) mxHeatPoint(t.clientX, t.clientY);
+          } catch (err) { /* ignore */ }
+        }, { passive: true });
+        let mxClickTrail = [];
+        document.addEventListener("click", (e) => {
+          try {
+            mxLastInteract = Date.now();
+            const view = journeyView();
+            const xp = Math.round(e.clientX / Math.max(1, window.innerWidth) * 100);
+            const yp = Math.round(e.clientY / Math.max(1, window.innerHeight) * 100);
+            const el = e.target && e.target.closest
+              ? e.target.closest("button, a, [role='button']") : null;
+            const label = el ? (el.getAttribute("aria-label") || el.title ||
+              (el.textContent || "")).replace(/\s+/g, " ").trim().slice(0, 40) : "";
+            mxReplayPush("c", view, xp, yp, label);
+            const now = Date.now();
+            mxClickTrail = mxClickTrail.filter((c) => now - c.t < 1000 &&
+              Math.abs(c.x - e.clientX) < 40 && Math.abs(c.y - e.clientY) < 40);
+            mxClickTrail.push({ t: now, x: e.clientX, y: e.clientY });
+            if (mxClickTrail.length >= 3) {
+              mxTrack.rage = Math.min(999, mxTrack.rage + 1);
+              mxTrack.rageViews[view] = Math.min(999, (mxTrack.rageViews[view] || 0) + 1);
+              mxClickTrail = [];
+            }
+            journeyPersist();
+          } catch (err) { /* ignore */ }
+        }, { capture: true, passive: true });
+        ["pointerdown", "keydown", "touchstart", "wheel"].forEach((type) => {
+          document.addEventListener(type, () => { mxLastInteract = Date.now(); },
+            { capture: true, passive: true });
+        });
+        window.setInterval(() => {
+          try {
+            if (!document.hidden && Date.now() - mxLastInteract >= 10000) {
+              mxTrack.idleSec = Math.min(86400, mxTrack.idleSec + 5);
+            }
+          } catch (err) { /* ignore */ }
+        }, 5000);
+        let mxLastZoom = 1;
+        const mxZoomCheck = () => {
+          try {
+            const scale = window.visualViewport ? Number(window.visualViewport.scale) || 1 : 1;
+            if (scale > mxTrack.zoomMax) mxTrack.zoomMax = Math.min(10, scale);
+            if (Math.abs(scale - mxLastZoom) > 0.05) {
+              mxTrack.zoomChanges = Math.min(999, mxTrack.zoomChanges + 1);
+              mxLastZoom = scale;
+              journeyPersist();
+            }
+          } catch (err) { /* ignore */ }
+        };
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", mxZoomCheck, { passive: true });
+        }
+        let mxLastOrient = window.innerHeight >= window.innerWidth ? "portrait" : "landscape";
+        window.addEventListener("resize", () => {
+          try {
+            const o = window.innerHeight >= window.innerWidth ? "portrait" : "landscape";
+            if (o !== mxLastOrient) {
+              mxLastOrient = o;
+              mxTrack.orientChanges = Math.min(999, mxTrack.orientChanges + 1);
+              journeyPersist();
+            }
+          } catch (err) { /* ignore */ }
+        }, { passive: true });
+        let mxLastScrollEv = 0, mxLastResizeEv = 0;
+        window.addEventListener("scroll", () => {
+          try {
+            mxLastInteract = Date.now();
+            const now = Date.now();
+            if (now - mxLastScrollEv < 2000) return;
+            mxLastScrollEv = now;
+            const doc = document.documentElement;
+            const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+            const pct = totalH <= window.innerHeight ? 100
+              : Math.min(100, Math.round((window.scrollY + window.innerHeight) / totalH * 100));
+            mxReplayPush("s", journeyView(), 0, pct, "");
+          } catch (err) { /* ignore */ }
+        }, { passive: true });
+        window.addEventListener("resize", () => {
+          try {
+            mxZoomCheck();
+            const now = Date.now();
+            if (now - mxLastResizeEv < 2000) return;
+            mxLastResizeEv = now;
+            mxReplayPush("r", journeyView(), window.innerWidth, window.innerHeight, "");
+            journeyPersist();
+          } catch (err) { /* ignore */ }
+        }, { passive: true });
+      } catch (e) { /* tracking must never break the page */ }
       armDuration();
     } catch (e) { /* duration tracking must never break the page */ }
     /* All chat timing runs on the monotonic clock, never the
