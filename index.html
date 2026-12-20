@@ -10077,60 +10077,14 @@
       sync();
     })();
   </script>
-<!-- YALDA DECORATION: string lights + watermelon + pomegranate, swaying -->
+<!-- YALDA DECORATION realistic -->
 <style>
-#yalda{position:fixed;top:0;left:0;right:0;height:150px;pointer-events:none;z-index:60;overflow:visible}
-#yalda svg{width:100%;height:150px;display:block;overflow:visible}
-#yalda .wire{fill:none;stroke:rgba(255,205,140,.55);stroke-width:1.2}
-#yalda .bulb{fill:#ffd9a0;filter:drop-shadow(0 0 6px rgba(255,180,90,.95));animation:yaldaGlow 2.4s ease-in-out infinite alternate}
-#yalda .hang{transform-origin:top center;animation:yaldaSway 3.6s ease-in-out infinite alternate}
-#yalda .hang2{animation-duration:4.4s;animation-delay:-1.2s}
-#yalda .hang3{animation-duration:3.1s;animation-delay:-.6s}
-#yalda .string{stroke:rgba(255,220,180,.5);stroke-width:1}
-@keyframes yaldaSway{from{transform:rotate(-3.2deg)}to{transform:rotate(3.2deg)}}
-@keyframes yaldaGlow{from{opacity:.65}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){#yalda .hang,#yalda .bulb{animation:none}}
+#yalda{position:fixed;top:52px;left:0;right:0;pointer-events:none;z-index:60;display:flex;justify-content:center}
+#yalda img{width:min(560px,100vw);height:auto;display:block;mix-blend-mode:screen;transform-origin:50% 0;animation:yaldaSway 5s ease-in-out infinite alternate}
+@keyframes yaldaSway{from{transform:rotate(-1.1deg)}to{transform:rotate(1.1deg)}}
+@media (prefers-reduced-motion:reduce){#yalda img{animation:none}}
 </style>
-<div id="yalda" aria-hidden="true">
-<svg viewBox="0 0 400 150" preserveAspectRatio="none">
-  <path class="wire" d="M-10 18 Q 100 78 200 42 T 410 22"/>
-  <g id="yaldaBulbs"></g>
-  <!-- watermelon -->
-  <g class="hang" style="transform-origin:78px 44px">
-    <line class="string" x1="78" y1="44" x2="78" y2="86"/>
-    <g transform="translate(78 104)">
-      <path d="M-20 -14 A23 23 0 0 0 20 -14 Z" fill="#1e7a3c"/>
-      <path d="M-16 -14 A19 19 0 0 0 16 -14 Z" fill="#f3e9d2"/>
-      <path d="M-13 -14 A16 16 0 0 0 13 -14 Z" fill="#d92344"/>
-      <circle cx="-6" cy="-4" r="1.6" fill="#2b0a10"/><circle cx="0" cy="0" r="1.6" fill="#2b0a10"/><circle cx="6" cy="-4" r="1.6" fill="#2b0a10"/>
-    </g>
-  </g>
-  <!-- pomegranate -->
-  <g class="hang hang2" style="transform-origin:292px 38px">
-    <line class="string" x1="292" y1="38" x2="292" y2="78"/>
-    <g transform="translate(292 96)">
-      <path d="M-5 -20 L-2 -14 L2 -20 L5 -14 L8 -19 L7 -10 L-7 -10 L-8 -19 Z" fill="#7a1226"/>
-      <circle cx="0" cy="2" r="17" fill="#a31630"/>
-      <ellipse cx="-6" cy="-4" rx="5" ry="8" fill="rgba(255,255,255,.22)"/>
-    </g>
-  </g>
-  <!-- pomegranate seeds -->
-  <g class="hang hang3" style="transform-origin:352px 30px">
-    <line class="string" x1="352" y1="30" x2="352" y2="96"/>
-    <g transform="translate(352 108)">
-      <circle cx="-6" cy="0" r="6" fill="#c2183a"/><circle cx="6" cy="-2" r="6" fill="#d92344"/><circle cx="0" cy="8" r="6" fill="#a31630"/>
-      <circle cx="-8" cy="-2" r="1.8" fill="rgba(255,255,255,.5)"/><circle cx="4" cy="-4" r="1.8" fill="rgba(255,255,255,.5)"/>
-    </g>
-  </g>
-</svg>
-</div>
-<script>
-(function(){var g=document.getElementById('yaldaBulbs');if(!g)return;
-var pts=[[8,24],[42,40],[78,50],[116,54],[154,50],[192,43],[230,40],[266,40],[302,38],[338,34],[374,28]];
-pts.forEach(function(p,i){var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
-c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]+4);c.setAttribute('r',2.6);c.setAttribute('class','bulb');
-c.style.animationDelay=(i*0.22)+'s';g.appendChild(c);});})();
-</script>
+<div id="yalda" aria-hidden="true"><img src="yalda-real.jpg" alt=""></div>
 <!-- /YALDA DECORATION -->
 
 </body>
