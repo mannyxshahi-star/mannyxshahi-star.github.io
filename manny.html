@@ -47,9 +47,9 @@
        OFF site never flashes its content. */
     html.mx-checking body{visibility:hidden}
     html.mx-off body>*{display:none!important}
-    html.mx-off body{background:#0F1F17}
+    html.mx-off body{background:#0D0D0F}
     #mxOffline{display:none}
-    html.mx-off #mxOffline{display:grid!important;place-items:center;min-height:100vh;background:#0F1F17;color:#C7CBB8;font-family:system-ui,sans-serif;text-align:center}
+    html.mx-off #mxOffline{display:grid!important;place-items:center;min-height:100vh;background:#0D0D0F;color:#C7CBB8;font-family:system-ui,sans-serif;text-align:center}
     #mxOffline h1{font-size:20px;font-weight:600;margin:0 0 8px}
     #mxOffline p{margin:0;opacity:.7;font-size:14px}
   
@@ -207,15 +207,15 @@
          the highlight structure and the living colors seen
          through it, not frosting. */
       --chrome-bg: linear-gradient(112deg, rgba(255,255,255,0.21), rgba(255,255,255,0.05) 30%, transparent 52%, rgba(255,255,255,0.03) 74%, rgba(255,255,255,0.11)), linear-gradient(180deg, rgba(255,255,255,0.06), transparent 44%), linear-gradient(145deg, rgba(30,36,50,0.68), rgba(8,11,18,0.62));
-      --page-bg: linear-gradient(180deg, #0a2060 0%, #0a3d5e 46%, #053f31 100%);
+      --page-bg: #0D0D0F;
       /* Aurora blob colors as RGB triplets, so the daypart
          palettes further down can re-hue the mesh by swapping
          variables instead of filtering it (see the daypart
          block for why no filter may sit on .mesh). */
-      --blob-1: 28 57 187;
-      --blob-2: 0 166 147;
-      --blob-3: 24 110 200;
-      --blob-4: 46 190 120;
+      --blob-1: 38 38 42;
+      --blob-2: 30 34 32;
+      --blob-3: 34 34 38;
+      --blob-4: 28 32 30;
       /* Fake-glass paint + specular edge (dark theme values) */
       --fake-bg: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.055) 42%, rgba(255,255,255,0.028));
       --fake-border: rgba(255,255,255,0.16);
@@ -3149,10 +3149,10 @@
        the old filter results (hue-rotate / saturate /
        brightness, standard CSS filter matrices) computed
        once, offline, so the colors land where they did. */
-    :root[data-daypart="dawn"] { --blob-1: 40 90 210; --blob-2: 20 180 160; --blob-3: 30 130 205; --blob-4: 80 205 145; }
-    :root[data-daypart="day"] { --blob-1: 28 57 187; --blob-2: 0 166 147; --blob-3: 24 110 200; --blob-4: 46 190 120; }
-    :root[data-daypart="dusk"] { --blob-1: 18 44 160; --blob-2: 0 140 130; --blob-3: 16 90 180; --blob-4: 30 165 105; }
-    :root[data-daypart="night"] { --blob-1: 22 44 150; --blob-2: 0 120 108; --blob-3: 18 80 165; --blob-4: 24 140 95; }
+    :root[data-daypart="dawn"] { --blob-1: 38 38 42; --blob-2: 30 34 32; --blob-3: 34 34 38; --blob-4: 28 32 30; }
+    :root[data-daypart="day"] { --blob-1: 38 38 42; --blob-2: 30 34 32; --blob-3: 34 34 38; --blob-4: 28 32 30; }
+    :root[data-daypart="dusk"] { --blob-1: 38 38 42; --blob-2: 30 34 32; --blob-3: 34 34 38; --blob-4: 28 32 30; }
+    :root[data-daypart="night"] { --blob-1: 38 38 42; --blob-2: 30 34 32; --blob-3: 34 34 38; --blob-4: 28 32 30; }
 
     /* --- 2 · Kinetic hero type --- */
     h1 .k-letter { display: inline-block; }
